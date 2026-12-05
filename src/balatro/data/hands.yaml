@@ -1,0 +1,85 @@
+# Base values at level 1 and per-level increments. Verified against the wiki (poker hands and planet cards), 2026-12-03.
+# Royal Flush is a Straight Flush variant. Hierarchy (highest first) is in rules.yaml.
+high_card:
+  name: High Card
+  base_chips: 5
+  base_mult: 1
+  level_chips: 10
+  level_mult: 1
+
+pair:
+  name: Pair
+  base_chips: 10
+  base_mult: 2
+  level_chips: 15
+  level_mult: 1
+
+two_pair:
+  name: Two Pair
+  base_chips: 20
+  base_mult: 2
+  level_chips: 20
+  level_mult: 1
+
+three_of_a_kind:
+  name: Three of a Kind
+  base_chips: 30
+  base_mult: 3
+  level_chips: 20
+  level_mult: 2
+
+straight:
+  name: Straight
+  base_chips: 30
+  base_mult: 4
+  level_chips: 30
+  level_mult: 3
+
+flush:
+  name: Flush
+  base_chips: 35
+  base_mult: 4
+  level_chips: 15
+  level_mult: 2
+
+full_house:
+  name: Full House
+  base_chips: 40
+  base_mult: 4
+  level_chips: 25
+  level_mult: 2
+
+four_of_a_kind:
+  name: Four of a Kind
+  base_chips: 60
+  base_mult: 7
+  level_chips: 30
+  level_mult: 3
+
+straight_flush:
+  name: Straight Flush
+  base_chips: 100
+  base_mult: 8
+  level_chips: 40
+  level_mult: 4
+
+five_of_a_kind:
+  name: Five of a Kind
+  base_chips: 120
+  base_mult: 12
+  level_chips: 35
+  level_mult: 3
+
+flush_house:
+  name: Flush House
+  base_chips: 140
+  base_mult: 14
+  level_chips: 40
+  level_mult: 4
+
+flush_five:
+  name: Flush Five
+  base_chips: 160
+  base_mult: 16
+  level_chips: 50
+  level_mult: 3

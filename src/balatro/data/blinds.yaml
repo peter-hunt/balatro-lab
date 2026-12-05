@@ -1,0 +1,334 @@
+# Blinds: small, big, boss, and showdown boss.
+# chips_multiplier applies to the ante's base chips (antes.yaml), rounded down.
+# min_ante: the first ante the blind can appear in; null means any ante.
+# reward: money paid for beating the blind. matador_compatible: as listed in the source table.
+# effect: key into the effect registry; null means no special effect. Behavior lives in code,
+# so the effect keys below are names only until the code exists (the loader warns on them).
+# Showdown bosses have showdown: true and appear only at antes 8, 16, 24, and 32.
+small_blind:
+  name: Small Blind
+  kind: small
+  chips_multiplier: 1.0
+  description: No special effects. Can be skipped to receive a Tag.
+  min_ante: null
+  reward: 3
+  matador_compatible: false
+  showdown: false
+
+big_blind:
+  name: Big Blind
+  kind: big
+  chips_multiplier: 1.5
+  description: No special effects. Can be skipped to receive a Tag.
+  min_ante: null
+  reward: 4
+  matador_compatible: false
+  showdown: false
+
+the_hook:
+  name: The Hook
+  kind: boss
+  chips_multiplier: 2.0
+  description: Discards 2 random cards per hand played.
+  min_ante: null
+  reward: 5
+  matador_compatible: false
+  showdown: false
+  effect: boss.the_hook
+
+the_ox:
+  name: The Ox
+  kind: boss
+  chips_multiplier: 2.0
+  description: Playing a (most played hand) sets money to $0.
+  min_ante: 6
+  reward: 5
+  matador_compatible: true
+  showdown: false
+  effect: boss.the_ox
+
+the_house:
+  name: The House
+  kind: boss
+  chips_multiplier: 2.0
+  description: First hand is drawn face down.
+  min_ante: 2
+  reward: 5
+  matador_compatible: false
+  showdown: false
+  effect: boss.the_house
+
+the_wall:
+  name: The Wall
+  kind: boss
+  chips_multiplier: 4.0
+  description: Extra large blind.
+  min_ante: 2
+  reward: 5
+  matador_compatible: false
+  showdown: false
+  effect: boss.the_wall
+
+the_wheel:
+  name: The Wheel
+  kind: boss
+  chips_multiplier: 2.0
+  description: 1 in 7 cards get drawn face down.
+  min_ante: 2
+  reward: 5
+  matador_compatible: false
+  showdown: false
+  effect: boss.the_wheel
+
+the_arm:
+  name: The Arm
+  kind: boss
+  chips_multiplier: 2.0
+  description: Decrease level of played poker hand.
+  min_ante: 2
+  reward: 5
+  matador_compatible: true
+  showdown: false
+  effect: boss.the_arm
+
+the_club:
+  name: The Club
+  kind: boss
+  chips_multiplier: 2.0
+  description: All Club cards are debuffed.
+  min_ante: null
+  reward: 5
+  matador_compatible: true
+  showdown: false
+  effect: boss.the_club
+
+the_fish:
+  name: The Fish
+  kind: boss
+  chips_multiplier: 2.0
+  description: Cards drawn face down after each hand played.
+  min_ante: 2
+  reward: 5
+  matador_compatible: false
+  showdown: false
+  effect: boss.the_fish
+
+the_psychic:
+  name: The Psychic
+  kind: boss
+  chips_multiplier: 2.0
+  description: Must play 5 cards.
+  min_ante: null
+  reward: 5
+  matador_compatible: true
+  showdown: false
+  effect: boss.the_psychic
+
+the_goad:
+  name: The Goad
+  kind: boss
+  chips_multiplier: 2.0
+  description: All Spade cards are debuffed.
+  min_ante: null
+  reward: 5
+  matador_compatible: true
+  showdown: false
+  effect: boss.the_goad
+
+the_water:
+  name: The Water
+  kind: boss
+  chips_multiplier: 2.0
+  description: Start with 0 discards.
+  min_ante: 2
+  reward: 5
+  matador_compatible: false
+  showdown: false
+  effect: boss.the_water
+
+the_window:
+  name: The Window
+  kind: boss
+  chips_multiplier: 2.0
+  description: All Diamond cards are debuffed.
+  min_ante: null
+  reward: 5
+  matador_compatible: true
+  showdown: false
+  effect: boss.the_window
+
+the_manacle:
+  name: The Manacle
+  kind: boss
+  chips_multiplier: 2.0
+  description: -1 Hand Size.
+  min_ante: null
+  reward: 5
+  matador_compatible: false
+  showdown: false
+  effect: boss.the_manacle
+
+the_eye:
+  name: The Eye
+  kind: boss
+  chips_multiplier: 2.0
+  description: No repeat hand types this round.
+  min_ante: 3
+  reward: 5
+  matador_compatible: true
+  showdown: false
+  effect: boss.the_eye
+
+the_mouth:
+  name: The Mouth
+  kind: boss
+  chips_multiplier: 2.0
+  description: Play only 1 hand type this round.
+  min_ante: 2
+  reward: 5
+  matador_compatible: true
+  showdown: false
+  effect: boss.the_mouth
+
+the_plant:
+  name: The Plant
+  kind: boss
+  chips_multiplier: 2.0
+  description: All face cards are debuffed.
+  min_ante: 4
+  reward: 5
+  matador_compatible: true
+  showdown: false
+  effect: boss.the_plant
+
+the_serpent:
+  name: The Serpent
+  kind: boss
+  chips_multiplier: 2.0
+  description: After Play or Discard, always draw 3 cards.
+  min_ante: 5
+  reward: 5
+  matador_compatible: false
+  showdown: false
+  effect: boss.the_serpent
+
+the_pillar:
+  name: The Pillar
+  kind: boss
+  chips_multiplier: 2.0
+  description: Cards played previously this Ante are debuffed.
+  min_ante: null
+  reward: 5
+  matador_compatible: true
+  showdown: false
+  effect: boss.the_pillar
+
+the_needle:
+  name: The Needle
+  kind: boss
+  chips_multiplier: 1.0
+  description: Play only 1 hand.
+  min_ante: 2
+  reward: 5
+  matador_compatible: false
+  showdown: false
+  effect: boss.the_needle
+
+the_head:
+  name: The Head
+  kind: boss
+  chips_multiplier: 2.0
+  description: All Heart cards are debuffed.
+  min_ante: null
+  reward: 5
+  matador_compatible: true
+  showdown: false
+  effect: boss.the_head
+
+the_tooth:
+  name: The Tooth
+  kind: boss
+  chips_multiplier: 2.0
+  description: Lose $1 per card played.
+  min_ante: 3
+  reward: 5
+  matador_compatible: false
+  showdown: false
+  effect: boss.the_tooth
+
+the_flint:
+  name: The Flint
+  kind: boss
+  chips_multiplier: 2.0
+  description: Base Chips and Mult are halved.
+  min_ante: 2
+  reward: 5
+  matador_compatible: true
+  showdown: false
+  effect: boss.the_flint
+
+the_mark:
+  name: The Mark
+  kind: boss
+  chips_multiplier: 2.0
+  description: All face cards are drawn face down.
+  min_ante: 2
+  reward: 5
+  matador_compatible: false
+  showdown: false
+  effect: boss.the_mark
+
+amber_acorn:
+  name: Amber Acorn
+  kind: boss
+  chips_multiplier: 2.0
+  description: Flips and shuffles all Joker cards.
+  min_ante: 8
+  reward: 8
+  matador_compatible: false
+  showdown: true
+  effect: showdown.amber_acorn
+
+verdant_leaf:
+  name: Verdant Leaf
+  kind: boss
+  chips_multiplier: 2.0
+  description: All cards debuffed until 1 Joker sold.
+  min_ante: 8
+  reward: 8
+  matador_compatible: true
+  showdown: true
+  effect: showdown.verdant_leaf
+
+violet_vessel:
+  name: Violet Vessel
+  kind: boss
+  chips_multiplier: 6.0
+  description: Very large blind.
+  min_ante: 8
+  reward: 8
+  matador_compatible: false
+  showdown: true
+  effect: showdown.violet_vessel
+
+crimson_heart:
+  name: Crimson Heart
+  kind: boss
+  chips_multiplier: 2.0
+  description: One random Joker disabled every hand.
+  min_ante: 8
+  reward: 8
+  matador_compatible: false
+  showdown: true
+  effect: showdown.crimson_heart
+
+cerulean_bell:
+  name: Cerulean Bell
+  kind: boss
+  chips_multiplier: 2.0
+  description: Forces 1 card to always be selected.
+  min_ante: 8
+  reward: 8
+  matador_compatible: false
+  showdown: true
+  effect: showdown.cerulean_bell

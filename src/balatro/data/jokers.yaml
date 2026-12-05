@@ -1,0 +1,1694 @@
+# All 150 base-game jokers, transcribed from the user's list.
+# Fields:
+#   name         display name
+#   cost         shop price in dollars (null for Legendary, which are not shop items)
+#   rarity       common | uncommon | rare | legendary
+#   unlock       "start" or the unlock requirement text
+#   effect_type  mult | chips | chips_mult | xmult | money | retrigger | misc   (the list's "Type" column)
+#   trigger      independent | on_scored | on_held | on_discard | on_played | on_blind_select
+#                | on_other_jokers | mixed | none                                   (the list's "Act" column)
+#   text         effect text, as given in the list
+#   impl         id of the Python class in balatro/jokers.py, or null (not implemented yet)
+#   status       planned | implemented   (derived from impl; kept explicit for review)
+#   copyable     false = Blueprint and Brainstorm cannot copy it (29 jokers, same list for both)
+#
+# Edge cases and ambiguities are listed in docs/design.md section 9. Do not "fix" the text here.
+
+joker:
+  name: "Joker"
+  cost: 2
+  rarity: common
+  unlock: start
+  effect_type: mult
+  trigger: independent
+  text: "<mult>+4 Mult</mult>"
+  impl: joker
+  status: implemented
+
+greedy_joker:
+  name: "Greedy Joker"
+  cost: 5
+  rarity: common
+  unlock: start
+  effect_type: mult
+  trigger: on_scored
+  text: "Played cards with Diamond suit give <mult>+3 Mult</mult> when scored"
+  impl: greedy_joker
+  status: implemented
+
+lusty_joker:
+  name: "Lusty Joker"
+  cost: 5
+  rarity: common
+  unlock: start
+  effect_type: mult
+  trigger: on_scored
+  text: "Played cards with Heart suit give <mult>+3 Mult</mult> when scored"
+  impl: lusty_joker
+  status: implemented
+
+wrathful_joker:
+  name: "Wrathful Joker"
+  cost: 5
+  rarity: common
+  unlock: start
+  effect_type: mult
+  trigger: on_scored
+  text: "Played cards with Spade suit give <mult>+3 Mult</mult> when scored"
+  impl: wrathful_joker
+  status: implemented
+
+gluttonous_joker:
+  name: "Gluttonous Joker"
+  cost: 5
+  rarity: common
+  unlock: start
+  effect_type: mult
+  trigger: on_scored
+  text: "Played cards with Club suit give <mult>+3 Mult</mult> when scored"
+  impl: gluttonous_joker
+  status: implemented
+
+jolly_joker:
+  name: "Jolly Joker"
+  cost: 3
+  rarity: common
+  unlock: start
+  effect_type: mult
+  trigger: independent
+  text: "<mult>+8 Mult</mult> if played hand contains a Pair"
+  impl: jolly_joker
+  status: implemented
+
+zany_joker:
+  name: "Zany Joker"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: mult
+  trigger: independent
+  text: "<mult>+12 Mult</mult> if played hand contains a Three of a Kind"
+  impl: zany_joker
+  status: implemented
+
+mad_joker:
+  name: "Mad Joker"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: mult
+  trigger: independent
+  text: "<mult>+10 Mult</mult> if played hand contains a Two Pair"
+  impl: mad_joker
+  status: implemented
+
+crazy_joker:
+  name: "Crazy Joker"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: mult
+  trigger: independent
+  text: "<mult>+12 Mult</mult> if played hand contains a Straight"
+  impl: crazy_joker
+  status: implemented
+
+droll_joker:
+  name: "Droll Joker"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: mult
+  trigger: independent
+  text: "<mult>+10 Mult</mult> if played hand contains a Flush"
+  impl: droll_joker
+  status: implemented
+
+sly_joker:
+  name: "Sly Joker"
+  cost: 3
+  rarity: common
+  unlock: start
+  effect_type: chips
+  trigger: independent
+  text: "<chips>+50 Chips</chips> if played hand contains a Pair"
+  impl: sly_joker
+  status: implemented
+
+wily_joker:
+  name: "Wily Joker"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: chips
+  trigger: independent
+  text: "<chips>+100 Chips</chips> if played hand contains a Three of a Kind"
+  impl: wily_joker
+  status: implemented
+
+clever_joker:
+  name: "Clever Joker"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: chips
+  trigger: independent
+  text: "<chips>+80 Chips</chips> if played hand contains a Two Pair"
+  impl: clever_joker
+  status: implemented
+
+devious_joker:
+  name: "Devious Joker"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: chips
+  trigger: independent
+  text: "<chips>+100 Chips</chips> if played hand contains a Straight"
+  impl: devious_joker
+  status: implemented
+
+crafty_joker:
+  name: "Crafty Joker"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: chips
+  trigger: independent
+  text: "<chips>+80 Chips</chips> if played hand contains a Flush"
+  impl: crafty_joker
+  status: implemented
+
+half_joker:
+  name: "Half Joker"
+  cost: 5
+  rarity: common
+  unlock: start
+  effect_type: mult
+  trigger: independent
+  text: "<mult>+20 Mult</mult> if played hand contains 3 or fewer cards"
+  impl: half_joker
+  status: implemented
+
+joker_stencil:
+  name: "Joker Stencil"
+  cost: 8
+  rarity: uncommon
+  unlock: start
+  effect_type: xmult
+  trigger: independent
+  text: "<xmult>X1 Mult</xmult> for each empty Joker slot. Joker Stencil included"
+  impl: joker_stencil
+  status: implemented
+
+four_fingers:
+  name: "Four Fingers"
+  cost: 7
+  rarity: uncommon
+  unlock: start
+  effect_type: misc
+  trigger: none
+  text: "All Flushes and Straights can be made with 4 cards"
+  impl: four_fingers
+  status: implemented
+  copyable: false
+
+mime:
+  name: "Mime"
+  cost: 5
+  rarity: uncommon
+  unlock: start
+  effect_type: retrigger
+  trigger: on_held
+  text: "Retrigger all card held in hand abilities"
+  impl: mime
+  status: implemented
+
+credit_card:
+  name: "Credit Card"
+  cost: 1
+  rarity: common
+  unlock: start
+  effect_type: money
+  trigger: none
+  text: "Go up to <money>-$20</money> in debt"
+  impl: credit_card
+  status: implemented
+  copyable: false
+
+ceremonial_dagger:
+  name: "Ceremonial Dagger"
+  cost: 6
+  rarity: uncommon
+  unlock: start
+  effect_type: mult
+  trigger: independent
+  text: "When Blind is selected, destroy Joker to the right and permanently add double its sell value to this Mult (Currently <mult>+0 Mult</mult>)"
+  impl: ceremonial_dagger
+  status: implemented
+
+banner:
+  name: "Banner"
+  cost: 5
+  rarity: common
+  unlock: start
+  effect_type: chips
+  trigger: independent
+  text: "<chips>+30 Chips</chips> for each remaining discard"
+  impl: banner
+  status: implemented
+
+mystic_summit:
+  name: "Mystic Summit"
+  cost: 5
+  rarity: common
+  unlock: start
+  effect_type: mult
+  trigger: independent
+  text: "<mult>+15 Mult</mult> when 0 discards remaining"
+  impl: mystic_summit
+  status: implemented
+
+marble_joker:
+  name: "Marble Joker"
+  cost: 6
+  rarity: uncommon
+  unlock: start
+  effect_type: misc
+  trigger: on_blind_select
+  text: "Adds one Stone card to the deck when Blind is selected"
+  impl: marble_joker
+  status: implemented
+
+loyalty_card:
+  name: "Loyalty Card"
+  cost: 5
+  rarity: uncommon
+  unlock: start
+  effect_type: xmult
+  trigger: independent
+  text: "<xmult>X4 Mult</xmult> every 6 hands played (5 remaining)"
+  impl: loyalty_card
+  status: implemented
+
+eight_ball:
+  name: "8 Ball"
+  cost: 5
+  rarity: common
+  unlock: start
+  effect_type: misc
+  trigger: on_scored
+  text: "1 in 4 chance for each played 8 to create a Tarot card when scored (Must have room)"
+  impl: eight_ball
+  status: implemented
+
+misprint:
+  name: "Misprint"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: mult
+  trigger: independent
+  text: "<mult>+0-23 Mult</mult>"
+  impl: misprint
+  status: implemented
+
+dusk:
+  name: "Dusk"
+  cost: 5
+  rarity: uncommon
+  unlock: start
+  effect_type: retrigger
+  trigger: on_scored
+  text: "Retrigger all played cards in final hand of the round"
+  impl: dusk
+  status: implemented
+
+raised_fist:
+  name: "Raised Fist"
+  cost: 5
+  rarity: common
+  unlock: start
+  effect_type: mult
+  trigger: on_held
+  text: "Adds double the rank of lowest ranked card held in hand to Mult"
+  impl: raised_fist
+  status: implemented
+
+chaos_the_clown:
+  name: "Chaos the Clown"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: misc
+  trigger: none
+  text: "1 free Reroll per shop"
+  impl: chaos_the_clown
+  status: implemented
+  copyable: false
+
+fibonacci:
+  name: "Fibonacci"
+  cost: 8
+  rarity: uncommon
+  unlock: start
+  effect_type: mult
+  trigger: on_scored
+  text: "Each played Ace, 2, 3, 5, or 8 gives <mult>+8 Mult</mult> when scored"
+  impl: fibonacci
+  status: implemented
+
+steel_joker:
+  name: "Steel Joker"
+  cost: 7
+  rarity: uncommon
+  unlock: start
+  effect_type: xmult
+  trigger: independent
+  text: "Gives <xmult>X0.2 Mult</xmult> for each Steel Card in your full deck (Currently <xmult>X1 Mult</xmult>)"
+  impl: steel_joker
+  status: implemented
+
+scary_face:
+  name: "Scary Face"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: chips
+  trigger: on_scored
+  text: "Played face cards give <chips>+30 Chips</chips> when scored"
+  impl: scary_face
+  status: implemented
+
+abstract_joker:
+  name: "Abstract Joker"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: mult
+  trigger: independent
+  text: "<mult>+3 Mult</mult> for each Joker card (Currently <mult>+0 Mult</mult>)"
+  impl: abstract_joker
+  status: implemented
+
+delayed_gratification:
+  name: "Delayed Gratification"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: money
+  trigger: none
+  text: "Earn <money>$2</money> per discard if no discards are used by end of the round"
+  impl: delayed_gratification
+  status: implemented
+  copyable: false
+
+hack:
+  name: "Hack"
+  cost: 6
+  rarity: uncommon
+  unlock: start
+  effect_type: retrigger
+  trigger: on_scored
+  text: "Retrigger each played 2, 3, 4, or 5"
+  impl: hack
+  status: implemented
+
+pareidolia:
+  name: "Pareidolia"
+  cost: 5
+  rarity: uncommon
+  unlock: start
+  effect_type: misc
+  trigger: none
+  text: "All cards are considered face cards"
+  impl: pareidolia
+  status: implemented
+  copyable: false
+
+gros_michel:
+  name: "Gros Michel"
+  cost: 5
+  rarity: common
+  unlock: start
+  effect_type: mult
+  trigger: independent
+  text: "<mult>+15 Mult</mult>. 1 in 6 chance this card is destroyed at end of round"
+  impl: gros_michel
+  status: implemented
+
+even_steven:
+  name: "Even Steven"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: mult
+  trigger: on_scored
+  text: "Played cards with even rank give <mult>+4 Mult</mult> when scored (10, 8, 6, 4, 2)"
+  impl: even_steven
+  status: implemented
+
+odd_todd:
+  name: "Odd Todd"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: chips
+  trigger: on_scored
+  text: "Played cards with odd rank give <chips>+31 Chips</chips> when scored (A, 9, 7, 5, 3)"
+  impl: odd_todd
+  status: implemented
+
+scholar:
+  name: "Scholar"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: chips_mult
+  trigger: on_scored
+  text: "Played Aces give <chips>+20 Chips</chips> and <mult>+4 Mult</mult> when scored"
+  impl: scholar
+  status: implemented
+
+business_card:
+  name: "Business Card"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: money
+  trigger: on_scored
+  text: "Played face cards have a 1 in 2 chance to give <money>$2</money> when scored"
+  impl: business_card
+  status: implemented
+
+supernova:
+  name: "Supernova"
+  cost: 5
+  rarity: common
+  unlock: start
+  effect_type: mult
+  trigger: independent
+  text: "Adds the number of times poker hand has been played this run to Mult"
+  impl: supernova
+  status: implemented
+
+ride_the_bus:
+  name: "Ride the Bus"
+  cost: 6
+  rarity: common
+  unlock: start
+  effect_type: mult
+  trigger: mixed
+  text: "This Joker gains <mult>+1 Mult</mult> per consecutive hand played without a scoring face card (Currently <mult>+0 Mult</mult>)"
+  impl: ride_the_bus
+  status: implemented
+
+space_joker:
+  name: "Space Joker"
+  cost: 5
+  rarity: uncommon
+  unlock: start
+  effect_type: misc
+  trigger: on_played
+  text: "1 in 4 chance to upgrade level of played poker hand"
+  impl: space_joker
+  status: implemented
+
+egg:
+  name: "Egg"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: money
+  trigger: none
+  text: "Gains <money>$3</money> of sell value at end of round"
+  impl: egg
+  status: implemented
+  copyable: false
+
+burglar:
+  name: "Burglar"
+  cost: 6
+  rarity: uncommon
+  unlock: start
+  effect_type: misc
+  trigger: on_blind_select
+  text: "When Blind is selected, gain +3 Hands and lose all discards"
+  impl: burglar
+  status: implemented
+
+blackboard:
+  name: "Blackboard"
+  cost: 6
+  rarity: uncommon
+  unlock: start
+  effect_type: xmult
+  trigger: independent
+  text: "<xmult>X3 Mult</xmult> if all cards held in hand are Spades or Clubs"
+  impl: blackboard
+  status: implemented
+
+runner:
+  name: "Runner"
+  cost: 5
+  rarity: common
+  unlock: start
+  effect_type: chips
+  trigger: mixed
+  text: "Gains <chips>+15 Chips</chips> if played hand contains a Straight (Currently <chips>+0 Chips</chips>)"
+  impl: runner
+  status: implemented
+
+ice_cream:
+  name: "Ice Cream"
+  cost: 5
+  rarity: common
+  unlock: start
+  effect_type: chips
+  trigger: independent
+  text: "<chips>+100 Chips</chips>. <chips>-5 Chips</chips> for every hand played"
+  impl: ice_cream
+  status: implemented
+
+dna:
+  name: "DNA"
+  cost: 8
+  rarity: rare
+  unlock: start
+  effect_type: misc
+  trigger: on_played
+  text: "If first hand of round has only 1 card, add a permanent copy to deck and draw it to hand"
+  impl: dna
+  status: implemented
+
+splash:
+  name: "Splash"
+  cost: 3
+  rarity: common
+  unlock: start
+  effect_type: misc
+  trigger: none
+  text: "Every played card counts in scoring"
+  impl: splash
+  status: implemented
+  copyable: false
+
+blue_joker:
+  name: "Blue Joker"
+  cost: 5
+  rarity: common
+  unlock: start
+  effect_type: chips
+  trigger: independent
+  text: "<chips>+2 Chips</chips> for each remaining card in deck (Currently <chips>+104 Chips</chips>)"
+  impl: blue_joker
+  status: implemented
+
+sixth_sense:
+  name: "Sixth Sense"
+  cost: 6
+  rarity: uncommon
+  unlock: start
+  effect_type: misc
+  trigger: none
+  text: "If first hand of round is a single 6, destroy it and create a Spectral card (Must have room)"
+  impl: sixth_sense
+  status: implemented
+  copyable: false
+
+constellation:
+  name: "Constellation"
+  cost: 6
+  rarity: uncommon
+  unlock: start
+  effect_type: xmult
+  trigger: independent
+  text: "This Joker gains <xmult>X0.1 Mult</xmult> every time a Planet card is used (Currently <xmult>X1 Mult</xmult>)"
+  impl: constellation
+  status: implemented
+
+hiker:
+  name: "Hiker"
+  cost: 5
+  rarity: uncommon
+  unlock: start
+  effect_type: chips
+  trigger: on_scored
+  text: "Every played card permanently gains <chips>+5 Chips</chips> when scored"
+  impl: hiker
+  status: implemented
+
+faceless_joker:
+  name: "Faceless Joker"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: money
+  trigger: on_discard
+  text: "Earn <money>$5</money> if 3 or more face cards are discarded at the same time"
+  impl: faceless_joker
+  status: implemented
+
+green_joker:
+  name: "Green Joker"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: mult
+  trigger: mixed
+  text: "<mult>+1 Mult</mult> per hand played. <mult>-1 Mult</mult> per discard (Currently <mult>+0 Mult</mult>)"
+  impl: green_joker
+  status: implemented
+
+superposition:
+  name: "Superposition"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: misc
+  trigger: independent
+  text: "Create a Tarot card if poker hand contains an Ace and a Straight (Must have room)"
+  impl: superposition
+  status: implemented
+
+to_do_list:
+  name: "To Do List"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: money
+  trigger: on_played
+  text: "Earn <money>$4</money> if poker hand is a [Poker Hand], poker hand changes at end of round"
+  impl: to_do_list
+  status: implemented
+
+cavendish:
+  name: "Cavendish"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: xmult
+  trigger: independent
+  text: "<xmult>X3 Mult</xmult>. 1 in 1000 chance this card is destroyed at end of round"
+  impl: cavendish
+  status: implemented
+
+card_sharp:
+  name: "Card Sharp"
+  cost: 6
+  rarity: uncommon
+  unlock: start
+  effect_type: xmult
+  trigger: independent
+  text: "<xmult>X3 Mult</xmult> if played poker hand has already been played this round"
+  impl: card_sharp
+  status: implemented
+
+red_card:
+  name: "Red Card"
+  cost: 5
+  rarity: common
+  unlock: start
+  effect_type: mult
+  trigger: independent
+  text: "This Joker gains <mult>+3 Mult</mult> when any Booster Pack is skipped (Currently <mult>+0 Mult</mult>)"
+  impl: red_card
+  status: implemented
+
+madness:
+  name: "Madness"
+  cost: 7
+  rarity: uncommon
+  unlock: start
+  effect_type: xmult
+  trigger: independent
+  text: "When Small Blind or Big Blind is selected, gain <xmult>X0.5 Mult</xmult> and destroy a random Joker (Currently <xmult>X1 Mult</xmult>)"
+  impl: madness
+  status: implemented
+
+square_joker:
+  name: "Square Joker"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: chips
+  trigger: mixed
+  text: "This Joker gains <chips>+4 Chips</chips> if played hand has exactly 4 cards (Currently <chips>0 Chips</chips>)"
+  impl: square_joker
+  status: implemented
+
+seance:
+  name: "Séance"
+  cost: 6
+  rarity: uncommon
+  unlock: start
+  effect_type: misc
+  trigger: independent
+  text: "If poker hand is a Straight Flush, create a random Spectral card (Must have room)"
+  impl: seance
+  status: implemented
+
+riff_raff:
+  name: "Riff-Raff"
+  cost: 6
+  rarity: common
+  unlock: start
+  effect_type: misc
+  trigger: on_blind_select
+  text: "When Blind is selected, create 2 Common Jokers (Must have room)"
+  impl: riff_raff
+  status: implemented
+
+vampire:
+  name: "Vampire"
+  cost: 7
+  rarity: uncommon
+  unlock: start
+  effect_type: xmult
+  trigger: mixed
+  text: "This Joker gains <xmult>X0.1 Mult</xmult> per scoring Enhanced card played, removes card Enhancement (Currently <xmult>X1 Mult</xmult>)"
+  impl: vampire
+  status: implemented
+
+shortcut:
+  name: "Shortcut"
+  cost: 7
+  rarity: uncommon
+  unlock: start
+  effect_type: misc
+  trigger: none
+  text: "Allows Straights to be made with gaps of 1 rank (ex: 10 8 6 5 3)"
+  impl: shortcut
+  status: implemented
+  copyable: false
+
+hologram:
+  name: "Hologram"
+  cost: 7
+  rarity: uncommon
+  unlock: start
+  effect_type: xmult
+  trigger: independent
+  text: "This Joker gains <xmult>X0.25 Mult</xmult> every time a playing card is added to your deck (Currently <xmult>X1 Mult</xmult>)"
+  impl: hologram
+  status: implemented
+
+vagabond:
+  name: "Vagabond"
+  cost: 8
+  rarity: rare
+  unlock: start
+  effect_type: misc
+  trigger: independent
+  text: "Create a Tarot card if hand is played with <money>$4</money> or less"
+  impl: vagabond
+  status: implemented
+
+baron:
+  name: "Baron"
+  cost: 8
+  rarity: rare
+  unlock: start
+  effect_type: xmult
+  trigger: on_held
+  text: "Each King held in hand gives <xmult>X1.5 Mult</xmult>"
+  impl: baron
+  status: implemented
+
+cloud_9:
+  name: "Cloud 9"
+  cost: 7
+  rarity: uncommon
+  unlock: start
+  effect_type: money
+  trigger: none
+  text: "Earn <money>$1</money> for each 9 in your full deck at end of round (Currently <money>$4</money>)"
+  impl: cloud_9
+  status: implemented
+  copyable: false
+
+rocket:
+  name: "Rocket"
+  cost: 6
+  rarity: uncommon
+  unlock: start
+  effect_type: money
+  trigger: none
+  text: "Earn <money>$1</money> at end of round. Payout increases by <money>$2</money> when Boss Blind is defeated"
+  impl: rocket
+  status: implemented
+  copyable: false
+
+obelisk:
+  name: "Obelisk"
+  cost: 8
+  rarity: rare
+  unlock: start
+  effect_type: xmult
+  trigger: mixed
+  text: "This Joker gains <xmult>X0.2 Mult</xmult> per consecutive hand played without playing your most played poker hand (Currently <xmult>X1 Mult</xmult>)"
+  impl: obelisk
+  status: implemented
+
+midas_mask:
+  name: "Midas Mask"
+  cost: 7
+  rarity: uncommon
+  unlock: start
+  effect_type: misc
+  trigger: on_played
+  text: "All played face cards become Gold cards when scored"
+  impl: midas_mask
+  status: implemented
+  copyable: false
+
+luchador:
+  name: "Luchador"
+  cost: 5
+  rarity: uncommon
+  unlock: start
+  effect_type: misc
+  trigger: none
+  text: "Sell this card to disable the current Boss Blind"
+  impl: luchador
+  status: implemented
+
+photograph:
+  name: "Photograph"
+  cost: 5
+  rarity: common
+  unlock: start
+  effect_type: xmult
+  trigger: on_scored
+  text: "First played face card gives <xmult>X2 Mult</xmult> when scored"
+  impl: photograph
+  status: implemented
+
+gift_card:
+  name: "Gift Card"
+  cost: 6
+  rarity: uncommon
+  unlock: start
+  effect_type: money
+  trigger: none
+  text: "Add <money>$1</money> of sell value to every Joker and Consumable card at end of round"
+  impl: gift_card
+  status: implemented
+  copyable: false
+
+turtle_bean:
+  name: "Turtle Bean"
+  cost: 6
+  rarity: uncommon
+  unlock: start
+  effect_type: misc
+  trigger: none
+  text: "+5 hand size, reduces by 1 each round"
+  impl: turtle_bean
+  status: implemented
+  copyable: false
+
+erosion:
+  name: "Erosion"
+  cost: 6
+  rarity: uncommon
+  unlock: start
+  effect_type: mult
+  trigger: independent
+  text: "<mult>+4 Mult</mult> for each card below [the deck's starting size] in your full deck (Currently <mult>+0 Mult</mult>)"
+  impl: erosion
+  status: implemented
+
+reserved_parking:
+  name: "Reserved Parking"
+  cost: 6
+  rarity: common
+  unlock: start
+  effect_type: money
+  trigger: on_held
+  text: "Each face card held in hand has a 1 in 2 chance to give <money>$1</money>"
+  impl: reserved_parking
+  status: implemented
+
+mail_in_rebate:
+  name: "Mail-In Rebate"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: money
+  trigger: on_discard
+  text: "Earn <money>$5</money> for each discarded [rank], rank changes every round"
+  impl: mail_in_rebate
+  status: implemented
+
+to_the_moon:
+  name: "To the Moon"
+  cost: 5
+  rarity: uncommon
+  unlock: start
+  effect_type: money
+  trigger: none
+  text: "Earn an extra <money>$1</money> of interest for every <money>$5</money> you have at end of round"
+  impl: to_the_moon
+  status: implemented
+  copyable: false
+
+hallucination:
+  name: "Hallucination"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: misc
+  trigger: none
+  text: "1 in 2 chance to create a Tarot card when any Booster Pack is opened (Must have room)"
+  impl: hallucination
+  status: implemented
+
+fortune_teller:
+  name: "Fortune Teller"
+  cost: 6
+  rarity: common
+  unlock: start
+  effect_type: mult
+  trigger: independent
+  text: "<mult>+1 Mult</mult> per Tarot card used this run (Currently +0)"
+  impl: fortune_teller
+  status: implemented
+
+juggler:
+  name: "Juggler"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: misc
+  trigger: none
+  text: "+1 hand size"
+  impl: juggler
+  status: implemented
+  copyable: false
+
+drunkard:
+  name: "Drunkard"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: misc
+  trigger: none
+  text: "+1 discard each round"
+  impl: drunkard
+  status: implemented
+  copyable: false
+
+stone_joker:
+  name: "Stone Joker"
+  cost: 6
+  rarity: uncommon
+  unlock: start
+  effect_type: chips
+  trigger: independent
+  text: "Gives <chips>+25 Chips</chips> for each Stone Card in your full deck (Currently <chips>+0 Chips</chips>)"
+  impl: stone_joker
+  status: implemented
+
+golden_joker:
+  name: "Golden Joker"
+  cost: 6
+  rarity: common
+  unlock: start
+  effect_type: money
+  trigger: none
+  text: "Earn <money>$4</money> at end of round"
+  impl: golden_joker
+  status: implemented
+  copyable: false
+
+lucky_cat:
+  name: "Lucky Cat"
+  cost: 6
+  rarity: uncommon
+  unlock: start
+  effect_type: xmult
+  trigger: mixed
+  text: "This Joker gains <xmult>X0.25 Mult</xmult> every time a Lucky card successfully triggers (Currently <xmult>X1 Mult</xmult>)"
+  impl: lucky_cat
+  status: implemented
+
+baseball_card:
+  name: "Baseball Card"
+  cost: 8
+  rarity: rare
+  unlock: start
+  effect_type: xmult
+  trigger: on_other_jokers
+  text: "Uncommon Jokers each give <xmult>X1.5 Mult</xmult>"
+  impl: baseball_card
+  status: implemented
+
+bull:
+  name: "Bull"
+  cost: 6
+  rarity: uncommon
+  unlock: start
+  effect_type: chips
+  trigger: independent
+  text: "<chips>+2 Chips</chips> for each <money>$1</money> you have (Currently <chips>+0 Chips</chips>)"
+  impl: bull
+  status: implemented
+
+diet_cola:
+  name: "Diet Cola"
+  cost: 6
+  rarity: uncommon
+  unlock: start
+  effect_type: misc
+  trigger: none
+  text: "Sell this card to create a free Double Tag"
+  impl: diet_cola
+  status: implemented
+
+trading_card:
+  name: "Trading Card"
+  cost: 6
+  rarity: uncommon
+  unlock: start
+  effect_type: money
+  trigger: on_discard
+  text: "If first discard of round has only 1 card, destroy it and earn <money>$3</money>"
+  impl: trading_card
+  status: implemented
+  copyable: false
+
+flash_card:
+  name: "Flash Card"
+  cost: 5
+  rarity: uncommon
+  unlock: start
+  effect_type: mult
+  trigger: independent
+  text: "This Joker gains <mult>+2 Mult</mult> per reroll in the shop (Currently <mult>+0 Mult</mult>)"
+  impl: flash_card
+  status: implemented
+
+popcorn:
+  name: "Popcorn"
+  cost: 5
+  rarity: common
+  unlock: start
+  effect_type: mult
+  trigger: independent
+  text: "<mult>+20 Mult</mult>. <mult>-4 Mult</mult> per round played"
+  impl: popcorn
+  status: implemented
+
+spare_trousers:
+  name: "Spare Trousers"
+  cost: 6
+  rarity: uncommon
+  unlock: start
+  effect_type: mult
+  trigger: mixed
+  text: "This Joker gains <mult>+2 Mult</mult> if played hand contains a Two Pair (Currently <mult>+0 Mult</mult>)"
+  impl: spare_trousers
+  status: implemented
+
+ancient_joker:
+  name: "Ancient Joker"
+  cost: 8
+  rarity: rare
+  unlock: start
+  effect_type: xmult
+  trigger: on_scored
+  text: "Each played card with [suit] gives <xmult>X1.5 Mult</xmult> when scored, suit changes at end of round"
+  impl: ancient_joker
+  status: implemented
+
+ramen:
+  name: "Ramen"
+  cost: 6
+  rarity: uncommon
+  unlock: start
+  effect_type: xmult
+  trigger: mixed
+  text: "<xmult>X2 Mult</xmult>, loses <xmult>X0.01 Mult</xmult> per card discarded"
+  impl: ramen
+  status: implemented
+
+walkie_talkie:
+  name: "Walkie Talkie"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: chips_mult
+  trigger: on_scored
+  text: "Each played 10 or 4 gives <chips>+10 Chips</chips> and <mult>+4 Mult</mult> when scored"
+  impl: walkie_talkie
+  status: implemented
+
+seltzer:
+  name: "Seltzer"
+  cost: 6
+  rarity: uncommon
+  unlock: start
+  effect_type: retrigger
+  trigger: on_scored
+  text: "Retrigger all cards played for the next 10 hands"
+  impl: seltzer
+  status: implemented
+
+castle:
+  name: "Castle"
+  cost: 6
+  rarity: uncommon
+  unlock: start
+  effect_type: chips
+  trigger: mixed
+  text: "This Joker gains <chips>+3 Chips</chips> per discarded [suit] card, suit changes every round (Currently <chips>+0 Chips</chips>)"
+  impl: castle
+  status: implemented
+
+smiley_face:
+  name: "Smiley Face"
+  cost: 4
+  rarity: common
+  unlock: start
+  effect_type: mult
+  trigger: on_scored
+  text: "Played face cards give <mult>+5 Mult</mult> when scored"
+  impl: smiley_face
+  status: implemented
+
+campfire:
+  name: "Campfire"
+  cost: 9
+  rarity: rare
+  unlock: start
+  effect_type: xmult
+  trigger: independent
+  text: "This Joker gains <xmult>X0.25 Mult</xmult> for each card sold, resets when Boss Blind is defeated (Currently <xmult>X1 Mult</xmult>)"
+  impl: campfire
+  status: implemented
+
+golden_ticket:
+  name: "Golden Ticket"
+  cost: 5
+  rarity: common
+  unlock: "Play a 5 card hand that contains only Gold cards"
+  effect_type: money
+  trigger: on_scored
+  text: "Played Gold cards earn <money>$4</money> when scored"
+  impl: golden_ticket
+  status: implemented
+
+mr_bones:
+  name: "Mr. Bones"
+  cost: 5
+  rarity: uncommon
+  unlock: "Lose 5 runs"
+  effect_type: misc
+  trigger: none
+  text: "Prevents Death if chips scored are at least 25% of required chips. Self destructs"
+  impl: mr_bones
+  status: implemented
+  copyable: false
+
+acrobat:
+  name: "Acrobat"
+  cost: 6
+  rarity: uncommon
+  unlock: "Play 200 hands"
+  effect_type: xmult
+  trigger: independent
+  text: "<xmult>X3 Mult</xmult> on final hand of round"
+  impl: acrobat
+  status: implemented
+
+sock_and_buskin:
+  name: "Sock and Buskin"
+  cost: 6
+  rarity: uncommon
+  unlock: "Play a total of 300 face cards"
+  effect_type: retrigger
+  trigger: on_scored
+  text: "Retrigger all played face cards"
+  impl: sock_and_buskin
+  status: implemented
+
+swashbuckler:
+  name: "Swashbuckler"
+  cost: 4
+  rarity: common
+  unlock: "Sell a total of 20 Joker cards"
+  effect_type: mult
+  trigger: independent
+  text: "Adds the sell value of all other owned Jokers to Mult (Currently <mult>+1 Mult</mult>)"
+  impl: swashbuckler
+  status: implemented
+
+troubadour:
+  name: "Troubadour"
+  cost: 6
+  rarity: uncommon
+  unlock: "Win 5 consecutive rounds by playing only 1 hand"
+  effect_type: misc
+  trigger: none
+  text: "+2 hand size, -1 hand each round"
+  impl: troubadour
+  status: implemented
+  copyable: false
+
+certificate:
+  name: "Certificate"
+  cost: 6
+  rarity: uncommon
+  unlock: "Have a Gold playing card with a Gold Seal"
+  effect_type: misc
+  trigger: none
+  text: "When round begins, add a random playing card with a random seal to your hand"
+  impl: certificate
+  status: implemented
+
+smeared_joker:
+  name: "Smeared Joker"
+  cost: 7
+  rarity: uncommon
+  unlock: "Have at least 3 Wild Card in your deck"
+  effect_type: misc
+  trigger: none
+  text: "Hearts and Diamonds count as the same suit, Spades and Clubs count as the same suit"
+  impl: smeared_joker
+  status: implemented
+  copyable: false
+
+throwback:
+  name: "Throwback"
+  cost: 6
+  rarity: uncommon
+  unlock: "Continue a saved run from the main menu"
+  effect_type: xmult
+  trigger: independent
+  text: "<xmult>X0.25 Mult</xmult> for each Blind skipped this run (Currently <xmult>X1 Mult</xmult>)"
+  impl: throwback
+  status: implemented
+
+hanging_chad:
+  name: "Hanging Chad"
+  cost: 4
+  rarity: common
+  unlock: "Beat a Boss Blind with a High Card"
+  effect_type: retrigger
+  trigger: on_scored
+  text: "Retrigger first played card used in scoring 2 additional times"
+  impl: hanging_chad
+  status: implemented
+
+rough_gem:
+  name: "Rough Gem"
+  cost: 7
+  rarity: uncommon
+  unlock: "Have at least 30 cards with Diamond suit in your deck"
+  effect_type: money
+  trigger: on_scored
+  text: "Played cards with Diamond suit earn <money>$1</money> when scored"
+  impl: rough_gem
+  status: implemented
+
+bloodstone:
+  name: "Bloodstone"
+  cost: 7
+  rarity: uncommon
+  unlock: "Have at least 30 cards with Heart suit in your deck"
+  effect_type: xmult
+  trigger: on_scored
+  text: "1 in 2 chance for played cards with Heart suit to give <xmult>X1.5 Mult</xmult> when scored"
+  impl: bloodstone
+  status: implemented
+
+arrowhead:
+  name: "Arrowhead"
+  cost: 7
+  rarity: uncommon
+  unlock: "Have at least 30 cards with Spade suit in your deck"
+  effect_type: chips
+  trigger: on_scored
+  text: "Played cards with Spade suit give <chips>+50 Chips</chips> when scored"
+  impl: arrowhead
+  status: implemented
+
+onyx_agate:
+  name: "Onyx Agate"
+  cost: 7
+  rarity: uncommon
+  unlock: "Have at least 30 cards with Club suit in your deck"
+  effect_type: mult
+  trigger: on_scored
+  text: "Played cards with Club suit give <mult>+7 Mult</mult> when scored"
+  impl: onyx_agate
+  status: implemented
+
+glass_joker:
+  name: "Glass Joker"
+  cost: 6
+  rarity: uncommon
+  unlock: "Have at least 5 Glass Cards in your deck"
+  effect_type: xmult
+  trigger: independent
+  text: "This Joker gains <xmult>X0.75 Mult</xmult> for every Glass Card that is destroyed (Currently <xmult>X1 Mult</xmult>)"
+  impl: glass_joker
+  status: implemented
+
+showman:
+  name: "Showman"
+  cost: 5
+  rarity: uncommon
+  unlock: "Reach Ante level 4"
+  effect_type: misc
+  trigger: none
+  text: "Joker, Tarot, Planet, and Spectral cards may appear multiple times"
+  impl: showman
+  status: implemented
+  copyable: false
+
+flower_pot:
+  name: "Flower Pot"
+  cost: 6
+  rarity: uncommon
+  unlock: "Reach Ante level 8"
+  effect_type: xmult
+  trigger: independent
+  text: "<xmult>X3 Mult</xmult> if poker hand contains a Diamond card, Club card, Heart card, and Spade card"
+  impl: flower_pot
+  status: implemented
+
+blueprint:
+  name: "Blueprint"
+  cost: 10
+  rarity: rare
+  unlock: "Win a run"
+  effect_type: misc
+  trigger: none
+  text: "Copies ability of Joker to the right"
+  impl: blueprint
+  status: implemented
+
+wee_joker:
+  name: "Wee Joker"
+  cost: 8
+  rarity: rare
+  unlock: "Win a run in 18 or fewer rounds"
+  effect_type: chips
+  trigger: mixed
+  text: "This Joker gains <chips>+8 Chips</chips> when each played 2 is scored (Currently <chips>+0 Chips</chips>)"
+  impl: wee_joker
+  status: implemented
+
+merry_andy:
+  name: "Merry Andy"
+  cost: 7
+  rarity: uncommon
+  unlock: "Win a run in 12 or fewer rounds"
+  effect_type: misc
+  trigger: none
+  text: "+3 discards each round, -1 hand size"
+  impl: merry_andy
+  status: implemented
+  copyable: false
+
+oops_all_6s:
+  name: "Oops! All 6s"
+  cost: 4
+  rarity: uncommon
+  unlock: "In one hand, earn at least 10,000 chips"
+  effect_type: misc
+  trigger: none
+  text: "Doubles all listed probabilities (ex: 1 in 3 -> 2 in 3)"
+  impl: oops_all_6s
+  status: implemented
+  copyable: false
+
+the_idol:
+  name: "The Idol"
+  cost: 6
+  rarity: uncommon
+  unlock: "In one hand, earn at least 1,000,000 chips"
+  effect_type: xmult
+  trigger: on_scored
+  text: "Each played [rank] of [suit] gives <xmult>X2 Mult</xmult> when scored. Card changes every round"
+  impl: the_idol
+  status: implemented
+
+seeing_double:
+  name: "Seeing Double"
+  cost: 6
+  rarity: uncommon
+  unlock: "Play a hand that contains four 7 of Clubs"
+  effect_type: xmult
+  trigger: independent
+  text: "<xmult>X2 Mult</xmult> if played hand has a scoring Club card and a scoring card of any other suit"
+  impl: seeing_double
+  status: implemented
+
+matador:
+  name: "Matador"
+  cost: 7
+  rarity: uncommon
+  unlock: "Defeat a Boss Blind in 1 hand without using any discards"
+  effect_type: money
+  trigger: independent
+  text: "Earn <money>$8</money> if played hand triggers the Boss Blind ability"
+  impl: matador
+  status: implemented
+
+hit_the_road:
+  name: "Hit the Road"
+  cost: 8
+  rarity: rare
+  unlock: "Discard 5 Jacks at the same time"
+  effect_type: xmult
+  trigger: mixed
+  text: "This Joker gains <xmult>X0.5 Mult</xmult> for every Jack discarded this round (Currently <xmult>X1 Mult</xmult>)"
+  impl: hit_the_road
+  status: implemented
+
+the_duo:
+  name: "The Duo"
+  cost: 8
+  rarity: rare
+  unlock: "Win a run without playing a Pair"
+  effect_type: xmult
+  trigger: independent
+  text: "<xmult>X2 Mult</xmult> if played hand contains a Pair"
+  impl: the_duo
+  status: implemented
+
+the_trio:
+  name: "The Trio"
+  cost: 8
+  rarity: rare
+  unlock: "Win a run without playing a Three of a Kind"
+  effect_type: xmult
+  trigger: independent
+  text: "<xmult>X3 Mult</xmult> if played hand contains a Three of a Kind"
+  impl: the_trio
+  status: implemented
+
+the_family:
+  name: "The Family"
+  cost: 8
+  rarity: rare
+  unlock: "Win a run without playing a Four of a Kind"
+  effect_type: xmult
+  trigger: independent
+  text: "<xmult>X4 Mult</xmult> if played hand contains a Four of a Kind"
+  impl: the_family
+  status: implemented
+
+the_order:
+  name: "The Order"
+  cost: 8
+  rarity: rare
+  unlock: "Win a run without playing a Straight"
+  effect_type: xmult
+  trigger: independent
+  text: "<xmult>X3 Mult</xmult> if played hand contains a Straight"
+  impl: the_order
+  status: implemented
+
+the_tribe:
+  name: "The Tribe"
+  cost: 8
+  rarity: rare
+  unlock: "Win a run without playing a Flush"
+  effect_type: xmult
+  trigger: independent
+  text: "<xmult>X2 Mult</xmult> if played hand contains a Flush"
+  impl: the_tribe
+  status: implemented
+
+stuntman:
+  name: "Stuntman"
+  cost: 7
+  rarity: rare
+  unlock: "Earn at least 100 million Chips in a single hand"
+  effect_type: chips
+  trigger: independent
+  text: "<chips>+250 Chips</chips>, -2 hand size"
+  impl: stuntman
+  status: implemented
+
+invisible_joker:
+  name: "Invisible Joker"
+  cost: 8
+  rarity: rare
+  unlock: "Win a run without ever having more than 4 Jokers"
+  effect_type: misc
+  trigger: none
+  text: "After 2 rounds, sell this card to Duplicate a random Joker (Currently 0/2) (Removes Negative from copy)"
+  impl: invisible_joker
+  status: implemented
+  copyable: false
+
+brainstorm:
+  name: "Brainstorm"
+  cost: 10
+  rarity: rare
+  unlock: "Discard a Royal Flush"
+  effect_type: misc
+  trigger: none
+  text: "Copies the ability of leftmost Joker"
+  impl: brainstorm
+  status: implemented
+
+satellite:
+  name: "Satellite"
+  cost: 6
+  rarity: uncommon
+  unlock: "Have at least $400"
+  effect_type: money
+  trigger: none
+  text: "Earn <money>$1</money> at end of round per unique Planet card used this run"
+  impl: satellite
+  status: implemented
+  copyable: false
+
+shoot_the_moon:
+  name: "Shoot the Moon"
+  cost: 5
+  rarity: common
+  unlock: "Play every Heart card in your deck in one round"
+  effect_type: mult
+  trigger: on_held
+  text: "Each Queen held in hand gives <mult>+13 Mult</mult>"
+  impl: shoot_the_moon
+  status: implemented
+
+drivers_license:
+  name: "Driver's License"
+  cost: 7
+  rarity: rare
+  unlock: "Enhance 16 cards in your deck"
+  effect_type: xmult
+  trigger: independent
+  text: "<xmult>X3 Mult</xmult> if you have at least 16 Enhanced cards in your full deck (Currently 0)"
+  impl: drivers_license
+  status: implemented
+
+cartomancer:
+  name: "Cartomancer"
+  cost: 6
+  rarity: uncommon
+  unlock: "Discover every Tarot card"
+  effect_type: misc
+  trigger: on_blind_select
+  text: "Create a Tarot card when Blind is selected (Must have room)"
+  impl: cartomancer
+  status: implemented
+
+astronomer:
+  name: "Astronomer"
+  cost: 8
+  rarity: uncommon
+  unlock: "Discover every Planet card"
+  effect_type: misc
+  trigger: none
+  text: "All Planet cards and Celestial Packs in the shop are free"
+  impl: astronomer
+  status: implemented
+  copyable: false
+
+burnt_joker:
+  name: "Burnt Joker"
+  cost: 8
+  rarity: rare
+  unlock: "Sell 50 cards"
+  effect_type: misc
+  trigger: on_discard
+  text: "Upgrade the level of the first discarded poker hand each round"
+  impl: burnt_joker
+  status: implemented
+
+bootstraps:
+  name: "Bootstraps"
+  cost: 7
+  rarity: uncommon
+  unlock: "Have at least 2 Polychrome Jokers at the same time"
+  effect_type: mult
+  trigger: independent
+  text: "<mult>+2 Mult</mult> for every <money>$5</money> you have (Currently <mult>+0 Mult</mult>)"
+  impl: bootstraps
+  status: implemented
+
+canio:
+  name: "Canio"
+  cost: null
+  rarity: legendary
+  unlock: "Find this Joker from the Soul card"
+  effect_type: xmult
+  trigger: mixed
+  text: "This Joker gains <xmult>X1 Mult</xmult> when a face card is destroyed (Currently <xmult>X1 Mult</xmult>)"
+  impl: canio
+  status: implemented
+
+triboulet:
+  name: "Triboulet"
+  cost: null
+  rarity: legendary
+  unlock: "Find this Joker from the Soul card"
+  effect_type: xmult
+  trigger: on_scored
+  text: "Played Kings and Queens each give <xmult>X2 Mult</xmult> when scored"
+  impl: triboulet
+  status: implemented
+
+yorick:
+  name: "Yorick"
+  cost: null
+  rarity: legendary
+  unlock: "Find this Joker from the Soul card"
+  effect_type: xmult
+  trigger: mixed
+  text: "This Joker gains <xmult>X1 Mult</xmult> every 23 [23] cards discarded (Currently <xmult>X1 Mult</xmult>)"
+  impl: yorick
+  status: implemented
+
+chicot:
+  name: "Chicot"
+  cost: null
+  rarity: legendary
+  unlock: "Find this Joker from the Soul card"
+  effect_type: misc
+  trigger: on_blind_select
+  text: "Disables effect of every Boss Blind"
+  impl: chicot
+  status: implemented
+  copyable: false
+
+perkeo:
+  name: "Perkeo"
+  cost: null
+  rarity: legendary
+  unlock: "Find this Joker from the Soul card"
+  effect_type: misc
+  trigger: none
+  text: "Creates a Negative copy of 1 random consumable card in your possession at the end of the shop"
+  impl: perkeo
+  status: implemented

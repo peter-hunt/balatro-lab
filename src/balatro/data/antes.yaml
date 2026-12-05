@@ -1,0 +1,46 @@
+# Required base chips per ante, by stake. Blinds multiply these (blinds.yaml).
+# The key is the ante number; ante 0 stands for "0 and lower".
+# Columns: white (base), green (Green Stake or higher), purple (Purple Stake or higher).
+# showdown: true for the Showdown Blind antes (8, 16, 24, 32).
+# Antes 9 to 16 are Endless Mode; 17 and up are untracked Endless Mode (not in the Collection).
+# Values are the game's displayed numbers as floats. Ante 39 overflows to inf (the game shows nan/inf).
+0:  {white: 100, green: 100, purple: 100, showdown: false}
+1:  {white: 300, green: 300, purple: 300, showdown: false}
+2:  {white: 800, green: 900, purple: 1000, showdown: false}
+3:  {white: 2000, green: 2600, purple: 3200, showdown: false}
+4:  {white: 5000, green: 8000, purple: 9000, showdown: false}
+5:  {white: 11000, green: 20000, purple: 25000, showdown: false}
+6:  {white: 20000, green: 36000, purple: 60000, showdown: false}
+7:  {white: 35000, green: 60000, purple: 110000, showdown: false}
+8:  {white: 50000, green: 100000, purple: 200000, showdown: true}
+9:  {white: 110000, green: 230000, purple: 460000, showdown: false}
+10: {white: 560000, green: 1100000, purple: 2200000, showdown: false}
+11: {white: 7200000, green: 14000000, purple: 29000000, showdown: false}
+12: {white: 300000000, green: 600000000, purple: 1200000000, showdown: false}
+13: {white: 47000000000, green: 94000000000, purple: 1.8e+11, showdown: false}
+14: {white: 2.9e+13, green: 5.8e+13, purple: 1.1e+14, showdown: false}
+15: {white: 7.7e+16, green: 1.5e+17, purple: 3.0e+17, showdown: false}
+16: {white: 8.6e+20, green: 1.7e+21, purple: 3.4e+21, showdown: true}
+17: {white: 4.2e+25, green: 8.4e+25, purple: 1.6e+26, showdown: false}
+18: {white: 9.2e+30, green: 1.8e+31, purple: 3.7e+31, showdown: false}
+19: {white: 9.2e+36, green: 1.8e+37, purple: 3.7e+37, showdown: false}
+20: {white: 4.3e+43, green: 8.6e+43, purple: 1.7e+44, showdown: false}
+21: {white: 9.7e+50, green: 1.9e+51, purple: 3.8e+51, showdown: false}
+22: {white: 1.0e+59, green: 2.1e+59, purple: 4.2e+59, showdown: false}
+23: {white: 5.8e+67, green: 1.1e+68, purple: 2.3e+68, showdown: false}
+24: {white: 1.6e+77, green: 3.3e+77, purple: 6.6e+77, showdown: true}
+25: {white: 2.4e+87, green: 4.9e+87, purple: 9.8e+87, showdown: false}
+26: {white: 1.9e+98, green: 3.9e+98, purple: 7.8e+98, showdown: false}
+27: {white: 8.4e+109, green: 1.6e+110, purple: 3.3e+110, showdown: false}
+28: {white: 2.0e+122, green: 4.0e+122, purple: 8.1e+122, showdown: false}
+29: {white: 2.7e+135, green: 5.5e+135, purple: 1.1e+136, showdown: false}
+30: {white: 2.1e+149, green: 4.3e+149, purple: 8.6e+149, showdown: false}
+31: {white: 9.9e+163, green: 1.9e+164, purple: 3.9e+164, showdown: false}
+32: {white: 2.7e+179, green: 5.4e+179, purple: 1.0e+180, showdown: true}
+33: {white: 4.4e+195, green: 8.9e+195, purple: 1.7e+196, showdown: false}
+34: {white: 4.4e+212, green: 8.9e+212, purple: 1.7e+213, showdown: false}
+35: {white: 2.8e+230, green: 5.6e+230, purple: 1.1e+231, showdown: false}
+36: {white: 1.1e+249, green: 2.2e+249, purple: 4.4e+249, showdown: false}
+37: {white: 2.7e+268, green: 5.5e+268, purple: 1.1e+269, showdown: false}
+38: {white: 4.5e+288, green: 9.0e+288, purple: 1.8e+289, showdown: false}
+39: {white: .inf, green: .inf, purple: .inf, showdown: false}

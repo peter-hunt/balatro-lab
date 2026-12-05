@@ -1,0 +1,45 @@
+# Shop rules: slot counts, odds and prices. Source: the wiki's Shop, Booster Packs, Jokers and
+# Vouchers pages, checked 2026-12-03 (see docs/shop.md for the full reference).
+# Odds are weights, not percentages: a weight of 20 next to 4 and 4 gives 71.4% / 14.3% / 14.3%.
+
+# Random card slots (Joker, Tarot, Planet, and Spectral in Ghost). Overstock and Overstock Plus
+# raise the count, see vouchers.py.
+random_slots: 2
+pack_slots: 2
+voucher_slots: 1
+
+# Random card kinds.
+joker_weight: 20
+tarot_weight: 4
+planet_weight: 4
+spectral_weight_ghost: 2  # Spectral cards join the random slots only with the Ghost deck
+
+# Joker rarity weights, used for every Joker the shop or a Buffoon pack generates.
+common_weight: 70
+uncommon_weight: 25
+rare_weight: 5
+
+# Voucher tiers that change the random card weights (see vouchers.py for how they are read).
+tarot_merchant_weight: 9.6  # Tarot Merchant; Tarot Tycoon sets 32
+tarot_tycoon_weight: 32
+planet_merchant_weight: 9.6  # Planet Merchant; Planet Tycoon sets 32
+planet_tycoon_weight: 32
+
+# Reroll: the cost starts here, goes up by reroll_increase each reroll, and resets on entering a
+# shop. Reroll Surplus and Glut take off $2 each (see vouchers.py).
+reroll_base_cost: 5
+reroll_increase: 1
+
+# Fixed prices. Joker prices are per joker in jokers.yaml, booster prices in packs.yaml.
+tarot_cost: 3
+planet_cost: 3
+spectral_cost: 4
+voucher_cost: 10
+
+# Playing cards from Standard packs (packs.py). Rank and suit are uniform. The percentages are
+# UNVERIFIED: the wiki's Booster Packs page gives no numbers, so these follow a fan guide for the
+# enhancement and seal chances, and the Shop page's Illusion figure (20%) for editions. Each
+# edition is one of Foil, Holographic or Polychrome, in equal shares (also unverified).
+pack_card_enhance_pct: 40
+pack_card_seal_pct: 20
+pack_card_edition_pct: 20

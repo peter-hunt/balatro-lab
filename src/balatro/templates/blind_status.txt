@@ -1,0 +1,11 @@
+# The blind being played, shown at the top of the status while a blind is played. Empty at blind
+# select, where the blind table shows the blinds instead (ante_start.txt).
+# Tokens:
+#   [blind]   the blind's name: "Small Blind", "The Psychic"
+#   [target]  points needed to beat this blind: "300"
+#   [reward]  money for beating this blind, as dollar signs: "$$$" (or "$0"). No +.
+[blind]
+---
+Score at least [target]
+Reward: [reward]
+---

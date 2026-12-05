@@ -1,0 +1,94 @@
+# Spectral cards. Same shape as tarots.yaml: `targets` = hand cards acted on, `effect` = key in the effect registry.
+# Not loaded yet: content/schema.py and content/loader.py have no spectral record, so this file is data only.
+# The Soul and Black Hole have reduced appearance chances in the arcana and celestial packs' spectral slots.
+# The exact rates are deferred to the RNG work (docs/mechanism_questions.md).
+
+familiar:
+  name: Familiar
+  effect: spectral.destroy_random_add_enhanced_faces   # destroy 1 random hand card, add 3 random Enhanced face cards
+  targets: 0
+
+grim:
+  name: Grim
+  effect: spectral.destroy_random_add_enhanced_aces    # destroy 1 random hand card, add 2 random Enhanced Aces
+  targets: 0
+
+incantation:
+  name: Incantation
+  effect: spectral.destroy_random_add_enhanced_numbers # destroy 1 random hand card, add 4 random Enhanced numbered cards
+  targets: 0
+
+talisman:
+  name: Talisman
+  effect: spectral.add_gold_seal
+  targets: 1
+
+aura:
+  name: Aura
+  effect: spectral.add_random_edition_to_card          # Foil, Holographic or Polychrome; see docs/mechanism_questions.md item 7
+  targets: 1
+
+wraith:
+  name: Wraith
+  effect: spectral.create_rare_joker                   # sets money to $0
+  targets: 0
+
+sigil:
+  name: Sigil
+  effect: spectral.convert_hand_to_one_suit            # all cards in hand become one random suit
+  targets: 0
+
+ouija:
+  name: Ouija
+  effect: spectral.convert_hand_to_one_rank            # all cards in hand become one random rank; -1 hand size
+  targets: 0
+
+ectoplasm:
+  name: Ectoplasm
+  effect: spectral.add_negative_to_random_joker        # -1 hand size
+  targets: 0
+
+immolate:
+  name: Immolate
+  effect: spectral.destroy_five_random_gain_20         # destroys 5 random hand cards, gain $20
+  targets: 0
+
+ankh:
+  name: Ankh
+  effect: spectral.copy_random_joker_destroy_others    # copy has no Negative edition
+  targets: 0
+
+deja_vu:
+  name: Deja Vu
+  effect: spectral.add_red_seal
+  targets: 1
+
+hex:
+  name: Hex
+  effect: spectral.add_polychrome_to_random_joker_destroy_others
+  targets: 0
+
+trance:
+  name: Trance
+  effect: spectral.add_blue_seal
+  targets: 1
+
+medium:
+  name: Medium
+  effect: spectral.add_purple_seal
+  targets: 1
+
+cryptid:
+  name: Cryptid
+  effect: spectral.copy_selected_card
+  targets: 1                                           # creates 2 copies
+
+the_soul:
+  name: The Soul
+  effect: spectral.create_legendary_joker              # needs room
+  targets: 0
+
+black_hole:
+  name: Black Hole
+  effect: spectral.upgrade_all_hands_one_level
+  targets: 0

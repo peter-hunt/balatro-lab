@@ -1,0 +1,30 @@
+# Display colors for the CLI. Text marks a colored span as <key>...</key> (see balatro/display.py).
+#
+# Source: balatrowiki.org, MediaWiki:Highlight.css (the wiki's hl-* classes, which its templates
+# use for joker text: {{Mult}}, {{Chips}}, {{hl|yellow}}, {{hl|red}}, {{hl|purple}}).
+# Values marked "wiki" are from that file. Values marked "unverified" are not on the wiki:
+# the wiki does not color editions, stickers or suits, and gives no uncommon rarity color.
+# They are from memory of the game and must be checked against the game's own palette.
+#
+# A value is "#hex" for text color, or "#text on #background" for a pill (the X Mult style).
+mult: "#FF4C40"        # wiki: hl-mult. Mult and +Mult amounts.
+xmult: "#FFFFFF on #FF4C40"  # wiki: hl-xmult. X Mult is white text on a red pill.
+chips: "#0093FF"       # wiki: hl-chips. Chips and +Chips amounts.
+money: "#F5B244"       # wiki: hl-yellow, used for $ on the wiki Money page. Dollar amounts.
+hands: "#0093FF"       # unverified. Hands left in the state view.
+discards: "#FF4C40"    # unverified. Discards left in the state view.
+foil: "#4DA6FF"        # unverified. Edition names; the wiki does not color them.
+holographic: "#FF6E6E" # unverified.
+polychrome: "#E8B8FF"  # unverified.
+negative: "#B0B8FF"    # unverified.
+hearts: "#FF4C40"      # unverified. Suits.
+diamonds: "#FF4C40"    # unverified.
+clubs: "#3E8F4C"       # unverified.
+spades: "#8A9BAA"      # unverified.
+common: "#009DFF"      # wiki: hl-blue used for Common (Riff-Raff). Rarity.
+uncommon: "#4BC292"    # unverified. The wiki gives no color for Uncommon.
+rare: "#FF4C40"        # wiki: hl-red used for Rare (Rare Tag).
+legendary: "#7B559C"   # wiki: hl-purple used for Legendary (Judgement).
+reward: "#F5B244"      # the money color, for blind rewards (Reward: $$$).
+ante: "#F5B244"       # gold. The ante number in the status line.
+max_ante: "#FFFFFF"   # white. The last ante of the run.

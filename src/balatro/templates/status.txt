@@ -1,0 +1,11 @@
+# The run's status while a blind is played: the blind, its score and the deck counters. The money,
+# ante, round, hands and discards are in the sidebar (sidebar.txt). Shown at the top of the output
+# while a blind is played, and when a blind is entered. Empty lines are left out.
+# Tokens:
+#   [blind_status]  the blind being played (blind_status.txt)
+#   [chips]         points scored so far in this blind: "150"
+#   [deck]          cards still in the deck: "44"
+#   [discarded]     cards in the discard pile: "0"
+[blind_status]
+Round score [chips]
+Deck [deck]   Discarded [discarded]

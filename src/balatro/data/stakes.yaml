@@ -1,0 +1,51 @@
+# Stakes: difficulty modifiers, in game order (level 1 = White, the base difficulty).
+# description: the effect text as given in the source table.
+# unlocks_deck: the deck unlocked by winning a run with any deck on this stake or harder (wiki, Deck pages), or null for none.
+# The stake's effects are implemented in code (see docs/design.md, section 15); the data only names them.
+white:
+  name: White Stake
+  level: 1
+  description: Base difficulty.
+  unlocks_deck: null
+
+red:
+  name: Red Stake
+  level: 2
+  description: Small Blind gives no reward money.
+  unlocks_deck: Zodiac Deck
+
+green:
+  name: Green Stake
+  level: 3
+  description: Required score scales faster for each Ante.
+  unlocks_deck: Painted Deck
+
+black:
+  name: Black Stake
+  level: 4
+  description: Shop can have Eternal Jokers. Eternal Jokers can't be sold or destroyed.
+  unlocks_deck: Anaglyph Deck
+
+blue:
+  name: Blue Stake
+  level: 5
+  description: -1 Discard.
+  unlocks_deck: Plasma Deck
+
+purple:
+  name: Purple Stake
+  level: 6
+  description: Required score scales faster for each Ante.
+  unlocks_deck: null
+
+orange:
+  name: Orange Stake
+  level: 7
+  description: Shop can have Perishable Jokers. Perishable Jokers are debuffed after 5 rounds.
+  unlocks_deck: Erratic Deck
+
+gold:
+  name: Gold Stake
+  level: 8
+  description: Shop can have Rental Jokers. Rental Jokers cost $3 per round.
+  unlocks_deck: null

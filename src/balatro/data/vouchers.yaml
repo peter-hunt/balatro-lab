@@ -1,0 +1,223 @@
+# Vouchers, moved from vouchers.json (wiki-checked 2026-12-03). 16 pairs = 32 vouchers.
+# A base voucher is available from the start. Its upgrade (upgrade_of) is only offered after the
+# base has been bought, and only once its unlock condition is met.
+# unlock: "start" or the unlock condition text. Unlock progress is not tracked yet, so the shop
+# does not offer any upgraded voucher until it is (see docs/shop.md, section 5).
+# text: effect as given in vouchers.json. notes: extra detail from the same source.
+# The effect code lives in balatro/vouchers.py, keyed by id. Ids are snake_case names.
+overstock:
+  name: "Overstock"
+  tier: "base"
+  unlock: "start"
+  text: "+1 card slot available in shop"
+
+overstock_plus:
+  name: "Overstock Plus"
+  tier: "upgraded"
+  upgrade_of: "overstock"
+  unlock: "Spend a total of $2500 at the shop"
+  text: "+1 card slot available in shop"
+  notes: "Also immediately restocks any empty card slots in the Shop when purchased."
+
+clearance_sale:
+  name: "Clearance Sale"
+  tier: "base"
+  unlock: "start"
+  text: "All cards and packs in shop are 25% off"
+
+liquidation:
+  name: "Liquidation"
+  tier: "upgraded"
+  upgrade_of: "clearance_sale"
+  unlock: "Redeem at least 10 Voucher cards in one run"
+  text: "All cards and packs in shop are 50% off"
+  notes: "Also reduces the sell value of your present jokers. Prices are rounded half down."
+
+hone:
+  name: "Hone"
+  tier: "base"
+  unlock: "start"
+  text: "Foil, Holographic, and Polychrome cards appear 2X more often"
+
+glow_up:
+  name: "Glow Up"
+  tier: "upgraded"
+  upgrade_of: "hone"
+  unlock: "Have at least 5 Joker cards with Foil, Holographic, or Polychrome (or Negative) effect"
+  text: "Foil, Holographic, and Polychrome cards appear 4X more often"
+  notes: "Polychrome on Jokers actually appears 3x more often for Hone and 7x more often for Glow Up."
+
+reroll_surplus:
+  name: "Reroll Surplus"
+  tier: "base"
+  unlock: "start"
+  text: "Rerolls cost $2 less"
+
+reroll_glut:
+  name: "Reroll Glut"
+  tier: "upgraded"
+  upgrade_of: "reroll_surplus"
+  unlock: "Reroll the shop a total of 100 times"
+  text: "Rerolls cost an additional $2 less"
+
+crystal_ball:
+  name: "Crystal Ball"
+  tier: "base"
+  unlock: "start"
+  text: "+1 consumable slot"
+
+omen_globe:
+  name: "Omen Globe"
+  tier: "upgraded"
+  upgrade_of: "crystal_ball"
+  unlock: "Use a total of 25 Tarot cards from booster packs"
+  text: "Spectral cards may appear in any of the Arcana Packs"
+  notes: "Has a 20% individual chance to replace the Tarot card with a Spectral card for every card in the Arcana Pack."
+
+telescope:
+  name: "Telescope"
+  tier: "base"
+  unlock: "start"
+  text: "Celestial Packs always contain the Planet card for your most played poker hand"
+
+observatory:
+  name: "Observatory"
+  tier: "upgraded"
+  upgrade_of: "telescope"
+  unlock: "Use a total of 25 Planet cards from any Celestial Pack"
+  text: "Planet cards in your consumable area give X1.5 Mult for their specified poker hand"
+  notes: "Telescope picks the higher tier hand in case of multiple most played hands."
+
+grabber:
+  name: "Grabber"
+  tier: "base"
+  unlock: "start"
+  text: "Permanently gain +1 hand per round"
+
+nacho_tong:
+  name: "Nacho Tong"
+  tier: "upgraded"
+  upgrade_of: "grabber"
+  unlock: "Play a total of 2,500 cards"
+  text: "Permanently gain an additional +1 hand per round"
+
+wasteful:
+  name: "Wasteful"
+  tier: "base"
+  unlock: "start"
+  text: "Permanently gain +1 discard each round"
+
+recyclomancy:
+  name: "Recyclomancy"
+  tier: "upgraded"
+  upgrade_of: "wasteful"
+  unlock: "Discard a total of 2500 cards"
+  text: "Permanently gain an additional +1 discard each round"
+
+tarot_merchant:
+  name: "Tarot Merchant"
+  tier: "base"
+  unlock: "start"
+  text: "Tarot cards appear 2X more frequently in the shop"
+
+tarot_tycoon:
+  name: "Tarot Tycoon"
+  tier: "upgraded"
+  upgrade_of: "tarot_merchant"
+  unlock: "Buy a total of 50 Tarot cards from the shop"
+  text: "Tarot cards appear 4X more frequently in the shop"
+
+planet_merchant:
+  name: "Planet Merchant"
+  tier: "base"
+  unlock: "start"
+  text: "Planet cards appear 2X more frequently in the shop"
+
+planet_tycoon:
+  name: "Planet Tycoon"
+  tier: "upgraded"
+  upgrade_of: "planet_merchant"
+  unlock: "Buy a total of 50 Planet cards from the shop"
+  text: "Planet cards appear 4X more frequently in the shop"
+
+seed_money:
+  name: "Seed Money"
+  tier: "base"
+  unlock: "start"
+  text: "Raise the cap on interest earned in each round to $10"
+
+money_tree:
+  name: "Money Tree"
+  tier: "upgraded"
+  upgrade_of: "seed_money"
+  unlock: "Max out the interest per round earnings for ten consecutive rounds"
+  text: "Raise the cap on interest earned in each round to $20"
+  notes: "Does nothing when playing on Green Deck or the Mad World challenge."
+
+blank:
+  name: "Blank"
+  tier: "base"
+  unlock: "start"
+  text: "Does nothing?"
+
+antimatter:
+  name: "Antimatter"
+  tier: "upgraded"
+  upgrade_of: "blank"
+  unlock: "Redeem Blank 10 total times"
+  text: "+1 Joker Slot"
+  notes: "If all vouchers have been purchased in a run, Blank will appear in the shop."
+
+magic_trick:
+  name: "Magic Trick"
+  tier: "base"
+  unlock: "start"
+  text: "Playing cards can be purchased from the shop"
+
+illusion:
+  name: "Illusion"
+  tier: "upgraded"
+  upgrade_of: "magic_trick"
+  unlock: "Buy a total of 20 Playing cards from the shop"
+  text: "Playing cards in shop may have an Enhancement, Edition, and/or a Seal"
+  notes: "Currently (v1.0.1o-FULL) bugged: cards in the shop cannot have seals, only enhancements and/or editions, and is unaffected by Hone/Glow Up."
+
+hieroglyph:
+  name: "Hieroglyph"
+  tier: "base"
+  unlock: "start"
+  text: "-1 Ante, -1 hand each round"
+
+petroglyph:
+  name: "Petroglyph"
+  tier: "upgraded"
+  upgrade_of: "hieroglyph"
+  unlock: "Reach Ante 12"
+  text: "-1 Ante, -1 discard each round"
+
+directors_cut:
+  name: "Director's Cut"
+  tier: "base"
+  unlock: "start"
+  text: "Reroll Boss Blind 1 time per Ante, $10 per roll"
+
+retcon:
+  name: "Retcon"
+  tier: "upgraded"
+  upgrade_of: "directors_cut"
+  unlock: "Discover 25 Blinds"
+  text: "Reroll Boss Blind unlimited times, $10 per roll"
+
+paint_brush:
+  name: "Paint Brush"
+  tier: "base"
+  unlock: "start"
+  text: "+1 hand size"
+
+palette:
+  name: "Palette"
+  tier: "upgraded"
+  upgrade_of: "paint_brush"
+  unlock: "Reduce your hand size down to five cards"
+  text: "+1 hand size"
+

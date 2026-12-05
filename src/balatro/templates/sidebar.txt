@@ -1,0 +1,17 @@
+# The sidebar: printed above the output whenever a run is in progress, so the money, ante and
+# round are always shown. Hands and discards are shown only while a blind is played; at blind
+# select their values are empty and their lines are left out.
+# Tokens:
+#   [money]     your money, with the $ sign, colored as money: "$12"
+#   [ante]      current ante number, colored gold: "2"
+#   [max_ante]  last ante of the run, colored white (8 with the default rules)
+#   [round]     the blind being played, counted from 1. At blind select, the number the next one
+#               will get.
+#   [hands]     hands you can still play, colored as hands: "4"
+#   [discards]  discards you can still use, colored as discards: "3"
+
+Money [money]
+Hands [hands]
+Discards [discards]
+Ante [ante]/[max_ante]
+Round [round]

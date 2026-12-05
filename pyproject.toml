@@ -1,0 +1,51 @@
+# pyproject.toml: the single standard file describing a Python project
+# (PEP 621 metadata, PEP 518 build system, PEP 735 dependency groups).
+# Build backends, installers and linters (pip, uv, ruff, pytest) all read it.
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "balatro-lab"
+version = "0.0.1"
+description = "A Python simulator of Balatro for machine-learning experiments."
+readme = "README.md"
+requires-python = ">=3.15.2"
+license = { text = "MIT" }
+authors = [{ name = "Peter Hunt" }]
+# Content is YAML. The engine itself is pure Python; PyYAML is the only runtime dependency.
+dependencies = ["pyyaml>=6"]
+
+[project.scripts]
+balatro = "balatro.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "types-PyYAML>=6",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/balatro"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "src"]  # tests run without an install
+addopts = "-ra -q"
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+extend-exclude = ["src/balatro/vendor"]  # vendored upstream code, not edited here
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+python_version = "3.15"
+strict = true
+files = ["src/balatro"]
+exclude = ["src/balatro/vendor"]

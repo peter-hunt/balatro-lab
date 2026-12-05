@@ -1,0 +1,17 @@
+# The blinds of this ante, shown at blind select: at the start of each ante (after the shop is
+# left), and whenever the state is shown at blind select. Each blind is a block (blind.txt) that
+# carries its own state (Select, Upcoming or Defeated) and its own blank line after it.
+# Tokens:
+#   [ante]   the ante number
+#   [small]  the Small Blind's block
+#   [big]    the Big Blind's block
+#   [boss]   the Boss Blind's block
+#   [skip]   the skip command hint. Empty when a Boss Blind is the one Select acts on.
+# A line whose values are all empty is left out. A block can span several lines.
+Blinds in Ante [ante]
+
+[small]
+[big]
+[boss]
+Enter the blind with: select
+[skip]

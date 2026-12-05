@@ -1,0 +1,28 @@
+# Seals. At most one per playing card. trigger as in enhancements.yaml, plus:
+#   played_scored  the card was played and scored
+#   retrigger      repeats the card's scoring effects
+#   final_hand_held the card was held in hand when the final hand of the round was played
+#   discard        the card was discarded
+gold:
+  name: "Gold"
+  text: "Earn $3 when this card is played and scores"
+  trigger: played_scored
+  money: 3
+
+red:
+  name: "Red"
+  text: "Retrigger this card 1 time"
+  trigger: retrigger
+  retriggers: 1
+
+blue:
+  name: "Blue"
+  text: "Creates the Planet card for final played poker hand of round if held in hand (Must have room)"
+  trigger: final_hand_held
+  money: 0
+
+purple:
+  name: "Purple"
+  text: "Creates a Tarot card when discarded (Must have room)"
+  trigger: discard
+  money: 0

@@ -1,0 +1,146 @@
+# Booster packs. One record per kind and size. Source: the wiki's Booster Packs page (checked
+# 2026-12-03).
+#   name     the name shown to the player
+#   kind     arcana | celestial | standard | buffoon | spectral (what the cards are)
+#   size     normal | jumbo | mega
+#   cost     shop price in dollars, before discounts
+#   shown    cards shown when the pack opens
+#   picks    how many of the shown cards can be taken
+#   weight   chance weight when the shop offers a pack (the same across kinds of one size)
+# Pack contents are drawn from these pools in code (packs.py): tarots, planets, spectrals and
+# jokers that are unlocked. Chances inside a pool are not in the wiki pages; see docs/shop.md.
+
+arcana_normal:
+  name: Arcana Pack
+  kind: arcana
+  size: normal
+  cost: 4
+  shown: 3
+  picks: 1
+  weight: 4
+
+arcana_jumbo:
+  name: Jumbo Arcana Pack
+  kind: arcana
+  size: jumbo
+  cost: 6
+  shown: 5
+  picks: 1
+  weight: 2
+
+arcana_mega:
+  name: Mega Arcana Pack
+  kind: arcana
+  size: mega
+  cost: 8
+  shown: 5
+  picks: 2
+  weight: 0.5
+
+celestial_normal:
+  name: Celestial Pack
+  kind: celestial
+  size: normal
+  cost: 4
+  shown: 3
+  picks: 1
+  weight: 4
+
+celestial_jumbo:
+  name: Jumbo Celestial Pack
+  kind: celestial
+  size: jumbo
+  cost: 6
+  shown: 5
+  picks: 1
+  weight: 2
+
+celestial_mega:
+  name: Mega Celestial Pack
+  kind: celestial
+  size: mega
+  cost: 8
+  shown: 5
+  picks: 2
+  weight: 0.5
+
+standard_normal:
+  name: Standard Pack
+  kind: standard
+  size: normal
+  cost: 4
+  shown: 3
+  picks: 1
+  weight: 4
+
+standard_jumbo:
+  name: Jumbo Standard Pack
+  kind: standard
+  size: jumbo
+  cost: 6
+  shown: 5
+  picks: 1
+  weight: 2
+
+standard_mega:
+  name: Mega Standard Pack
+  kind: standard
+  size: mega
+  cost: 8
+  shown: 5
+  picks: 2
+  weight: 0.5
+
+buffoon_normal:
+  name: Buffoon Pack
+  kind: buffoon
+  size: normal
+  cost: 4
+  shown: 2
+  picks: 1
+  weight: 1.2
+
+buffoon_jumbo:
+  name: Jumbo Buffoon Pack
+  kind: buffoon
+  size: jumbo
+  cost: 6
+  shown: 4
+  picks: 1
+  weight: 0.6
+
+buffoon_mega:
+  name: Mega Buffoon Pack
+  kind: buffoon
+  size: mega
+  cost: 8
+  shown: 4
+  picks: 2
+  weight: 0.15
+
+spectral_normal:
+  name: Spectral Pack
+  kind: spectral
+  size: normal
+  cost: 4
+  shown: 2
+  picks: 1
+  weight: 0.6
+
+spectral_jumbo:
+  name: Jumbo Spectral Pack
+  kind: spectral
+  size: jumbo
+  cost: 6
+  shown: 4
+  picks: 1
+  weight: 0.3
+
+spectral_mega:
+  name: Mega Spectral Pack
+  kind: spectral
+  size: mega
+  cost: 8
+  shown: 4
+  picks: 2
+  weight: 0.07

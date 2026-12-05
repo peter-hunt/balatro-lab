@@ -1,0 +1,149 @@
+# Skip tags: the reward for skipping a Small or Big Blind. Source: balatrowiki.org (Tags), 2026-12-04.
+# min_ante: the first ante the tag can be offered in (Ante 1 cannot offer the nine tags marked 2).
+# effect: key into the tag effects. Keys in balatro/tags.py (IMPLEMENTED_EFFECTS) are applied by
+# that module, on gain, when the next tag is gained, or at shop entry. Any other key is reported
+# as a warning on load. The timing of each effect is in docs/tags.md.
+
+uncommon_tag:
+  name: Uncommon Tag
+  description: Shop has a free Uncommon Joker.
+  min_ante: 1
+  effect: tag.free_joker.uncommon
+
+rare_tag:
+  name: Rare Tag
+  description: Shop has a free Rare Joker.
+  min_ante: 1
+  effect: tag.free_joker.rare
+
+negative_tag:
+  name: Negative Tag
+  description: Next base-edition shop Joker is free and becomes Negative.
+  min_ante: 2
+  effect: tag.free_edition_joker.negative
+
+foil_tag:
+  name: Foil Tag
+  description: Next base-edition shop Joker is free and becomes Foil.
+  min_ante: 1
+  effect: tag.free_edition_joker.foil
+
+holographic_tag:
+  name: Holographic Tag
+  description: Next base-edition shop Joker is free and becomes Holographic.
+  min_ante: 1
+  effect: tag.free_edition_joker.holographic
+
+polychrome_tag:
+  name: Polychrome Tag
+  description: Next base-edition shop Joker is free and becomes Polychrome.
+  min_ante: 1
+  effect: tag.free_edition_joker.polychrome
+
+investment_tag:
+  name: Investment Tag
+  description: After defeating the Boss Blind, gain $25.
+  min_ante: 1
+  effect: tag.investment
+
+voucher_tag:
+  name: Voucher Tag
+  description: Adds one Voucher to the next shop.
+  min_ante: 1
+  effect: tag.voucher
+
+boss_tag:
+  name: Boss Tag
+  description: Rerolls the Boss Blind.
+  min_ante: 1
+  effect: tag.boss_reroll
+
+standard_tag:
+  name: Standard Tag
+  description: Gives a free Mega Standard Pack.
+  min_ante: 2
+  effect: tag.pack.standard_mega
+
+charm_tag:
+  name: Charm Tag
+  description: Gives a free Mega Arcana Pack.
+  min_ante: 1
+  effect: tag.pack.arcana_mega
+
+meteor_tag:
+  name: Meteor Tag
+  description: Gives a free Mega Celestial Pack.
+  min_ante: 2
+  effect: tag.pack.celestial_mega
+
+buffoon_tag:
+  name: Buffoon Tag
+  description: Gives a free Mega Buffoon Pack.
+  min_ante: 2
+  effect: tag.pack.buffoon_mega
+
+handy_tag:
+  name: Handy Tag
+  description: Gives $1 per hand played this run.
+  min_ante: 2
+  effect: tag.handy
+
+garbage_tag:
+  name: Garbage Tag
+  description: Gives $1 per unused discard this run.
+  min_ante: 2
+  effect: tag.garbage
+
+ethereal_tag:
+  name: Ethereal Tag
+  description: Gives a free Spectral Pack.
+  min_ante: 2
+  effect: tag.pack.spectral
+
+coupon_tag:
+  name: Coupon Tag
+  description: Initial cards and booster packs in the next shop are free.
+  min_ante: 1
+  effect: tag.coupon
+
+double_tag:
+  name: Double Tag
+  description: Gives a copy of the next selected tag (Double Tag excluded).
+  min_ante: 1
+  effect: tag.double
+
+juggle_tag:
+  name: Juggle Tag
+  description: +3 hand size next round.
+  min_ante: 1
+  effect: tag.juggle
+
+d6_tag:
+  name: D6 Tag
+  description: Rerolls in the next shop start at $0.
+  min_ante: 1
+  effect: tag.d6
+
+top_up_tag:
+  name: Top-up Tag
+  description: Creates up to 2 Common Jokers (must have room).
+  min_ante: 2
+  effect: tag.top_up
+
+speed_tag:
+  name: Speed Tag
+  description: Gives $5 per skipped blind this run.
+  min_ante: 1
+  effect: tag.speed
+
+orbital_tag:
+  name: Orbital Tag
+  description: Upgrades a poker hand by 3 levels.
+  min_ante: 2
+  effect: tag.orbital
+
+economy_tag:
+  name: Economy Tag
+  description: Doubles your money (maximum gain $40).
+  min_ante: 1
+  effect: tag.economy

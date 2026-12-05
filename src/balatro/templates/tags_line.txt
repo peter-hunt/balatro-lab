@@ -1,0 +1,7 @@
+# Tags you hold, shown on the state screen and at blind select. Hidden when you hold none.
+# Tokens:
+#   [tags]  the names of the tags you hold, separated by commas: "D6 Tag, Rare Tag"
+#           Tags are gained by skipping a Small or Big Blind. Immediate tags (such as Economy
+#           Tag) are applied on gain and do not stay in this list. Tags that are not implemented
+#           yet are still listed.
+Tags: [tags]

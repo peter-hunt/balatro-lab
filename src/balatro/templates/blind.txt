@@ -1,0 +1,22 @@
+# One blind's block in the blind table, shown at blind select: every blind of the ante, in order.
+# Several lines. A line whose values are all empty is left out. The block ends with a blank line,
+# which separates it from the next block.
+# Tokens:
+#   [name]     the blind's name: "Small Blind", "Big Blind", or the Boss's name: "The Psychic"
+#   [state]    "Select" for the blind that Enter or Skip acts on, "Upcoming" for a later blind, or
+#              "Defeated" for one already beaten or skipped. A Defeated blind shows only its name.
+#   [target]   the points needed to beat it: "450". Empty when Defeated.
+#   [reward+]  base money for beating it as dollar signs, then a +: "$$$+". Colored as reward.
+#              The + marks money that hands left and jokers can add on top. A Small Blind is
+#              "$0" at Red Stake and above (no +). Empty when Defeated.
+#   [note]     the effect text of a Boss Blind. Empty for Small and Big Blinds, so that line is
+#              left out. Empty when Defeated.
+#   [skip]     what the Select blind offers. A Small or Big Blind: "or D6 Tag Skip Blind", naming the
+#              tag the skip gives. The Boss Blind: "Up the Ante" (gold), "Raise all Blinds" and
+#              "Refresh Blinds". Empty for any other blind.
+[name] ([state])
+Score at least [target]
+Reward: [reward+]
+[note]
+[skip]
+

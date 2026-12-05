@@ -1,0 +1,81 @@
+# Card enhancements. At most one per card. Values from the user's list.
+# Confirmed: Stone cards never form hands but always score (see hands.py). Wild counts as every
+# suit for flushes and suit-based jokers.
+# trigger: when the effect applies
+#   scored   while the card scores as part of a played hand
+#   held     while the card stays in hand (Steel)
+#   round_end at end of round (Gold)
+#   none     no direct numeric effect (Wild), or handled elsewhere (Glass destruction, Lucky chance)
+# chips / mult / x_mult: numeric effect when the trigger fires
+# money: dollars when the trigger fires
+bonus:
+  name: "Bonus"
+  text: "+30 extra chips"
+  trigger: scored
+  chips: 30
+  mult: 0
+  x_mult: 1.0
+  money: 0
+
+mult:
+  name: "Mult"
+  text: "+4 Mult"
+  trigger: scored
+  chips: 0
+  mult: 4
+  x_mult: 1.0
+  money: 0
+
+wild:
+  name: "Wild"
+  text: "Can be used as any suit"
+  trigger: none
+  chips: 0
+  mult: 0
+  x_mult: 1.0
+  money: 0
+
+glass:
+  name: "Glass"
+  text: "X2 Mult. 1 in 4 chance to destroy card after the hand scores (once per hand, not per retrigger)"
+  trigger: scored
+  chips: 0
+  mult: 0
+  x_mult: 2.0
+  money: 0
+
+steel:
+  name: "Steel"
+  text: "X1.5 Mult while this card stays in hand"
+  trigger: held
+  chips: 0
+  mult: 0
+  x_mult: 1.5
+  money: 0
+
+stone:
+  name: "Stone"
+  text: "+50 Chips. No rank or suit"
+  trigger: scored
+  chips: 50
+  mult: 0
+  x_mult: 1.0
+  money: 0
+
+gold:
+  name: "Gold"
+  text: "$3 if this card is held in hand at end of round"
+  trigger: round_end
+  chips: 0
+  mult: 0
+  x_mult: 1.0
+  money: 3
+
+lucky:
+  name: "Lucky"
+  text: "1 in 5 chance for +20 Mult. 1 in 15 chance to win $20"
+  trigger: scored
+  chips: 0
+  mult: 0
+  x_mult: 1.0
+  money: 0

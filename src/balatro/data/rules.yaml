@@ -1,0 +1,17 @@
+# Run-level starting values. Verification (wiki, 2026-12-03):
+#   hands_per_round 4 (Hands page), joker_slots 5 (Joker slot page), hand_size 8 (Hand size page),
+#   discards_per_round 3 (Discards page), starting_money 4 (Money page), consumable_slots 2 (Consumable slot page): verified.
+#   Blue Stake and above take 2 discards; Blue deck gives 5 hands; Red deck gives +1 discard (deck modifiers, not base values).
+#   max_ante 8: verified (Showdown Blind at Ante 8).
+hand_size: 8
+hands_per_round: 4
+discards_per_round: 3
+joker_slots: 5
+consumable_slots: 2
+starting_money: 4
+max_ante: 8
+# Base chips per ante, White Stake column of antes.yaml. Blinds multiply these (blinds.yaml).
+ante_base_chips: [300, 800, 2000, 5000, 11000, 20000, 35000, 50000]
+# Hand hierarchy, highest first. Verified against the wiki (poker hands page, 2026-12-03): a higher-ranked type wins regardless of level or score.
+hand_hierarchy: [flush_five, flush_house, five_of_a_kind, straight_flush, four_of_a_kind,
+  full_house, flush, straight, three_of_a_kind, two_pair, pair, high_card]

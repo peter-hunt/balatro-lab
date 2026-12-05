@@ -1,0 +1,104 @@
+# Decks: the starting setup for a run. Text and unlock conditions as given in the source list.
+# Numeric fields are changes from the base values in rules.yaml (deltas), not new totals.
+# blind_size_mult scales every blind's target. hand_end_money and discard_end_money pay per
+# remaining hand or discard at the end of each round they are won.
+# effect: a code key from balatro/decks.py, for deck effects that change the deck or the rules
+# in a way the numbers above cannot. Keys without code yet are reported as warnings.
+# unlock: "start" or the requirement text. Unlocks are data only: nothing checks them yet.
+red:
+  name: Red Deck
+  text: "+1 discard every round"
+  unlock: start
+  discards_delta: 1
+
+blue:
+  name: Blue Deck
+  text: "+1 hand every round"
+  unlock: Discover at least 20 items from your collection
+  hands_delta: 1
+
+yellow:
+  name: Yellow Deck
+  text: "Start with extra $10"
+  unlock: Discover at least 50 items from your collection
+  money_delta: 10
+
+green:
+  name: Green Deck
+  text: "At end of each Round: $2 per remaining Hand, $1 per remaining Discard. Earn no Interest"
+  unlock: Discover at least 75 items from your collection
+  hand_end_money: 2
+  discard_end_money: 1
+  earns_interest: false
+
+black:
+  name: Black Deck
+  text: "+1 Joker slot, -1 hand every round"
+  unlock: Discover at least 100 items from your collection
+  joker_slots_delta: 1
+  hands_delta: -1
+
+magic:
+  name: Magic Deck
+  text: "Start run with the Crystal Ball voucher and 2 copies of The Fool"
+  unlock: Win a run with the Red Deck on any difficulty
+  starting_consumables: [the_fool, the_fool]
+  starting_vouchers: [crystal_ball]
+
+nebula:
+  name: Nebula Deck
+  text: "Start run with the Telescope voucher, -1 consumable slot"
+  unlock: Win a run with the Blue Deck on any difficulty
+  consumable_slots_delta: -1
+  starting_vouchers: [telescope]
+
+ghost:
+  name: Ghost Deck
+  text: "Spectral cards may appear in the shop, start with a Hex card"
+  unlock: Win a run with the Yellow Deck on any difficulty
+  effect: deck.ghost_spectrals
+  starting_consumables: [hex]
+
+abandoned:
+  name: Abandoned Deck
+  text: "Start run with no Face Cards in your deck"
+  unlock: Win a run with the Green Deck on any difficulty
+  effect: deck.no_face_cards
+
+checkered:
+  name: Checkered Deck
+  text: "Start run with 26 Spades and 26 Hearts in deck"
+  unlock: Win a run with the Black Deck on any difficulty
+  effect: deck.checkered_suits
+
+zodiac:
+  name: Zodiac Deck
+  text: "Start run with Tarot Merchant, Planet Merchant, and Overstock"
+  unlock: Win a run with any deck on the Red Stake difficulty or harder
+  starting_vouchers: [tarot_merchant, planet_merchant, overstock]
+
+painted:
+  name: Painted Deck
+  text: "+2 hand size, -1 Joker slot"
+  unlock: Win a run with any deck on the Green Stake difficulty or harder
+  hand_size_delta: 2
+  joker_slots_delta: -1
+
+anaglyph:
+  name: Anaglyph Deck
+  text: "After defeating each Boss Blind, gain a Double Tag"
+  unlock: Win a run with any deck on the Black Stake difficulty or harder
+  effect: deck.anaglyph_tags
+
+plasma:
+  name: Plasma Deck
+  text: "Balance Chips and Mult when calculating score for played hand, X2 base Blind size"
+  unlock: Win a run with any deck on the Blue Stake difficulty or harder
+  balance_chips_mult: true
+  blind_size_mult: 2.0
+
+erratic:
+  name: Erratic Deck
+  text: "All Ranks and Suits in deck are randomized"
+  unlock: Win a run with any deck on the Orange Stake difficulty or harder
+  effect: deck.random_cards

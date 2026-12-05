@@ -1,0 +1,54 @@
+# Planet cards. `hand` refers to a key in hands.yaml. The link lives only here.
+pluto:
+  name: Pluto
+  hand: high_card
+
+mercury:
+  name: Mercury
+  hand: pair
+
+uranus:
+  name: Uranus
+  hand: two_pair
+
+venus:
+  name: Venus
+  hand: three_of_a_kind
+
+saturn:
+  name: Saturn
+  hand: straight
+
+jupiter:
+  name: Jupiter
+  hand: flush
+
+earth:
+  name: Earth
+  hand: full_house
+
+mars:
+  name: Mars
+  hand: four_of_a_kind
+
+neptune:
+  name: Neptune
+  hand: straight_flush
+
+planet_x:
+  name: Planet X
+  hand: five_of_a_kind
+  requires_played: five_of_a_kind
+
+# Eris, Ceres and Planet X only appear in shops and celestial packs after their hand has been
+# played in the current run. The unlock lasts across blinds and antes. Black Hole levels these
+# hands but does not unlock the planets.
+ceres:
+  name: Ceres
+  hand: flush_house
+  requires_played: flush_house
+
+eris:
+  name: Eris
+  hand: flush_five
+  requires_played: flush_five

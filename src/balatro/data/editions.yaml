@@ -1,0 +1,62 @@
+# Editions. Jokers always have one (base is the default).
+# Jokers and playing cards both take editions. Base is the default. A playing card has at most
+# one edition, and Foil, Holographic and Polychrome are the only ones it can take. Negative is
+# for Jokers and consumables only, not playing cards. Aura (a consumable that adds an edition to
+# a playing card) is deferred to the consumables pass; see design.md section 13.
+# Numeric effect applies when the joker scores. Negative takes no joker slot and adds one.
+# cost_*: extra shop or sell cost in dollars. null = not applicable to that item type.
+# slot_bonus: extra joker or consumable slots while held (Negative).
+base:
+  name: "Base"
+  text: "No extra effects"
+  chips: 0
+  mult: 0
+  x_mult: 1.0
+  slot_bonus: 0
+  cost_joker: 0
+  cost_consumable: 0
+  cost_card: 0
+
+foil:
+  name: "Foil"
+  text: "+50 Chips"
+  chips: 50
+  mult: 0
+  x_mult: 1.0
+  slot_bonus: 0
+  cost_joker: 2
+  cost_consumable: null
+  cost_card: 2
+
+holographic:
+  name: "Holographic"
+  text: "+10 Mult"
+  chips: 0
+  mult: 10
+  x_mult: 1.0
+  slot_bonus: 0
+  cost_joker: 3
+  cost_consumable: null
+  cost_card: 3
+
+polychrome:
+  name: "Polychrome"
+  text: "X1.5 Mult"
+  chips: 0
+  mult: 0
+  x_mult: 1.5
+  slot_bonus: 0
+  cost_joker: 5
+  cost_consumable: null
+  cost_card: 5
+
+negative:
+  name: "Negative"
+  text: "Takes no Joker or Consumable slot. +1 slot"
+  chips: 0
+  mult: 0
+  x_mult: 1.0
+  slot_bonus: 1
+  cost_joker: 5
+  cost_consumable: 5
+  cost_card: null

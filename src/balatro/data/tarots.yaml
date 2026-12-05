@@ -1,0 +1,119 @@
+# Tarot cards. `targets` = hand cards acted on (the maximum where the text says "up to").
+# `effect` = key in the effect registry. Effects with no code yet are reported as warnings on load.
+# Chances and pool weights are deferred to the RNG work (docs/mechanism_questions.md).
+
+the_fool:
+  name: The Fool
+  effect: tarot.recreate_last_tarot_or_planet   # creates the last Tarot or Planet used this run; never The Fool itself
+  targets: 0
+
+the_magician:
+  name: The Magician
+  effect: tarot.enhance_lucky
+  targets: 2
+
+the_high_priestess:
+  name: The High Priestess
+  effect: tarot.create_planets                  # up to 2 random Planet cards; needs room
+  targets: 0
+
+the_empress:
+  name: The Empress
+  effect: tarot.enhance_mult
+  targets: 2
+
+the_emperor:
+  name: The Emperor
+  effect: tarot.create_tarots                   # up to 2 random Tarot cards; needs room
+  targets: 0
+
+the_hierophant:
+  name: The Hierophant
+  effect: tarot.enhance_bonus
+  targets: 2
+
+the_lovers:
+  name: The Lovers
+  effect: tarot.enhance_wild
+  targets: 1
+
+the_chariot:
+  name: The Chariot
+  effect: tarot.enhance_steel
+  targets: 1
+
+justice:
+  name: Justice
+  effect: tarot.enhance_glass
+  targets: 1
+
+the_hermit:
+  name: The Hermit
+  effect: tarot.double_money                    # max gain $20
+  targets: 0
+
+the_wheel_of_fortune:
+  name: The Wheel of Fortune
+  effect: tarot.random_joker_edition            # 1 in 4 chance: Foil, Holographic or Polychrome on a random Joker
+  targets: 0
+
+strength:
+  name: Strength
+  effect: tarot.increase_rank                   # rank +1 on up to 2 cards
+  targets: 2
+  up_to: true
+
+the_hanged_man:
+  name: The Hanged Man
+  effect: tarot.destroy_cards
+  targets: 2                                    # up to 2
+  up_to: true
+
+death:
+  name: Death
+  effect: tarot.convert_left_to_right           # select 2; left card becomes a copy of the right card
+  targets: 2
+
+temperance:
+  name: Temperance
+  effect: tarot.jokers_sell_value_money         # total sell value of all Jokers; max gain $50
+  targets: 0
+
+the_devil:
+  name: The Devil
+  effect: tarot.enhance_gold
+  targets: 1
+
+the_tower:
+  name: The Tower
+  effect: tarot.enhance_stone
+  targets: 1
+
+the_star:
+  name: The Star
+  effect: tarot.convert_suit_diamonds
+  targets: 3                                    # up to 3
+  up_to: true
+
+the_moon:
+  name: The Moon
+  effect: tarot.convert_suit_clubs
+  targets: 3                                    # up to 3
+  up_to: true
+
+the_sun:
+  name: The Sun
+  effect: tarot.convert_suit_hearts
+  targets: 3                                    # up to 3
+  up_to: true
+
+judgement:
+  name: Judgement
+  effect: tarot.create_joker                    # random Joker; needs room
+  targets: 0
+
+the_world:
+  name: The World
+  effect: tarot.convert_suit_spades
+  targets: 3                                    # up to 3
+  up_to: true

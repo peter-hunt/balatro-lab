@@ -1,0 +1,33 @@
+# Stickers on Jokers. Unlocked by stake; the stake data comes later.
+# excluded: joker ids that cannot receive this sticker (naturally; see the notes)
+# conflicts: stickers that cannot be on the same joker
+# rounds: rounds until the effect (Perishable: debuffed after this many rounds)
+# money_per_round: dollars lost each round (Rental)
+# price: shop price set on the card (Rental sets it to $1)
+eternal:
+  name: "Eternal"
+  text: "Can't be sold or destroyed"
+  min_stake: black
+  excluded: [gros_michel, ice_cream, cavendish, luchador, turtle_bean, diet_cola, popcorn, ramen, seltzer, mr_bones, invisible_joker]
+  conflicts: [perishable]
+  rounds: 0
+  money_per_round: 0
+  price: null
+perishable:
+  name: "Perishable"
+  text: "Debuffed after 5 rounds"
+  min_stake: orange
+  excluded: [ceremonial_dagger, ride_the_bus, runner, constellation, green_joker, red_card, madness, square_joker, vampire, hologram, rocket, obelisk, lucky_cat, flash_card, spare_trousers, castle, glass_joker, wee_joker]
+  conflicts: [eternal]
+  rounds: 5
+  money_per_round: 0
+  price: null
+rental:
+  name: "Rental"
+  text: "Lose $3 at end of round (charged before round payouts)"
+  min_stake: gold
+  excluded: []
+  conflicts: []
+  rounds: 0
+  money_per_round: 3
+  price: 1
