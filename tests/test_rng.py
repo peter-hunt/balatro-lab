@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from balatro.rng import RngState, stream_key
 
 

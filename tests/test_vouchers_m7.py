@@ -1,5 +1,6 @@
 """M7: vouchers with ongoing effects, the Ghost and Anaglyph decks, and the stake stickers in the
 shop. Each implemented voucher and deck has a test here."""
+from __future__ import annotations
 
 from dataclasses import replace
 

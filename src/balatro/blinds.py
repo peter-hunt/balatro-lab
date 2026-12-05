@@ -10,6 +10,7 @@ Boss selection (balatrowiki.org, Blinds and Antes):
 
 Boss rules live in bosses.py. This module only picks the boss and sets its target.
 """
+from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, replace

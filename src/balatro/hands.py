@@ -16,6 +16,7 @@ Card rules (confirmed):
   Straight Flush is any flush plus any straight in the same played cards; the scoring
   cards are the union of both.
 """
+from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass

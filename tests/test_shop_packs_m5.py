@@ -1,5 +1,6 @@
 """M5: shop editions, playing-card packs, Overstock Plus restock, pack and card weights,
 and the upgraded-voucher rule (docs/shop.md, docs/roadmap.md section M5)."""
+from __future__ import annotations
 
 from dataclasses import replace
 

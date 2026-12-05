@@ -1,5 +1,5 @@
-"""Jokers from the mechanics pass C (balatrowiki.org, checked 2026-12-06; see
-docs/mechanism_questions.md). Each class is registered with @register_joker.
+"""Jokers from the mechanics pass C (balatrowiki.org; engine choices where the wiki is silent are
+in docs/mechanism_questions.md). Each class is registered with @register_joker.
 
 Engine hooks these use:
   - on_blind_select / on_round_end / on_discard / on_independent / on_card_destroyed (jokers.py)
@@ -12,6 +12,7 @@ Boss disabling is a round flag (RoundState.boss_disabled). bosses.boss_id return
 is set, so every boss rule turns off. `disable_boss` also undoes the boss's start-of-blind
 changes (The Needle's hands, The Water's discards) and resets the score requirement.
 """
+from __future__ import annotations
 
 from dataclasses import replace
 from typing import TYPE_CHECKING, ClassVar

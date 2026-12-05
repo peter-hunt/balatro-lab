@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from balatro.cards import Card, Deck
 from balatro.enums import Rank, Suit
 from balatro.rng import RngState

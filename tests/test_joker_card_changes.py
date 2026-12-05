@@ -2,6 +2,7 @@
 permanent chips, Midas Mask's Gold, DNA's copy, Marble Joker's Stone card and Certificate's card.
 Named test_joker_card_changes.py because tests/test_joker_cards.py belongs to the per-card
 jokers."""
+from __future__ import annotations
 
 from dataclasses import replace
 

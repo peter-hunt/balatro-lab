@@ -1,4 +1,5 @@
 """Turn command results and the run into text: state, blinds, jokers, scores and cash-out lines."""
+from __future__ import annotations
 
 from collections.abc import Sequence
 from typing import Any

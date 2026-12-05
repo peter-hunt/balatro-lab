@@ -18,6 +18,7 @@ Randomness (the rules for every chance and random pick in this module):
 Reuse: a shop or pack hook that needs a chance can call `hit(joker, ctx, event, n)` from its own
 JokerBase hook, or `next_seed(state.rng, state.ante)` to start a new group.
 """
+from __future__ import annotations
 
 from typing import ClassVar
 

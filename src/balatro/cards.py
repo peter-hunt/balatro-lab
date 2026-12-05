@@ -1,4 +1,5 @@
 """Playing cards and decks. Enhancements, editions and seals are content ids, not enums."""
+from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace

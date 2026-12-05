@@ -1,4 +1,5 @@
 """Closed sets fixed by the game rules. Open, content-driven sets use string ids instead."""
+from __future__ import annotations
 
 from enum import Enum
 

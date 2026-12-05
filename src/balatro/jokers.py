@@ -17,11 +17,12 @@ Hooks return Effect values. scoring.py applies them in the wiki's activation ord
   -> on_card_held (after the played cards) -> on_independent (last, after held cards).
 Discards, blind selection and round end run their own hooks (see `fire`).
 """
+from __future__ import annotations
 
 import copy
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from typing import ClassVar
+from typing import ClassVar, TypeVar
 
 from balatro import screens
 from balatro.cards import Card
@@ -396,7 +397,10 @@ def owned_passive(instances: Sequence[JokerInstance], store: ContentStore) -> Pa
 JOKER_CLASSES: dict[str, type[JokerBase]] = {}
 
 
-def register_joker[J: JokerBase](cls: type[J]) -> type[J]:
+J = TypeVar("J", bound=JokerBase)
+
+
+def register_joker(cls: type[J]) -> type[J]:
     """Class decorator. Registers the class under its `id`. Data effect keys must match."""
     if cls.id in JOKER_CLASSES:
         raise ValueError(f"joker id {cls.id!r} registered twice")
@@ -730,6 +734,7 @@ def active_jokers(jokers: Sequence[JokerBase], store: ContentStore) -> tuple[Jok
 # so those modules can import the base classes above.
 from balatro import (  # noqa: E402,F401
     joker_chance,
+    joker_destruction,
     joker_families,
     joker_mech_c,
     joker_rounds,

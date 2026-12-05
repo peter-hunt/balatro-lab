@@ -5,6 +5,7 @@ it is the same every time for the same cards and levels. The real score is scori
 `score` command shows this preview, and the ML policies use it for their estimates (rl/policies).
 It does not show the per-step breakdown: that belongs to the play itself, not to a hand on its own.
 """
+from __future__ import annotations
 
 from collections.abc import Sequence
 

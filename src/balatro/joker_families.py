@@ -7,6 +7,7 @@ Numbers are class constants, each with the joker's text beside it, as agreed for
 (they are not YAML parameters). Suit checks go through `_is_suit`, so Wild cards count as every
 suit and Smeared Joker merges the red and black suits.
 """
+from __future__ import annotations
 
 from dataclasses import replace
 from typing import ClassVar

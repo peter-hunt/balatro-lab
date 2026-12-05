@@ -1,4 +1,5 @@
 """Shop and pack joker editions and stickers: odds from the wiki, stake gates, prices."""
+from __future__ import annotations
 
 from dataclasses import replace
 

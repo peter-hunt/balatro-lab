@@ -17,6 +17,7 @@ Bounds (a hand of at most MAX_HAND cards):
 A selection is a canonical sorted tuple of distinct hand positions. Targets of PickPackItem and
 UseConsumable are selections of 0 to MAX_SELECTION cards (0 is the empty tuple).
 """
+from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator
 from itertools import combinations

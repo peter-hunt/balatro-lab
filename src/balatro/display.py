@@ -4,6 +4,7 @@ Keys come from data/colors.yaml. There is no automatic coloring: a span is color
 the text says so. Nested spans are not supported. With color off (piped output, NO_COLOR,
 replay transcripts) the tags are removed and the text is left plain.
 """
+from __future__ import annotations
 
 import re
 from functools import cache

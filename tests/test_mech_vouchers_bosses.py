@@ -1,6 +1,7 @@
 """Mechanics pass D: Blank, Illusion, Magic Trick, Liquidation, Petroglyph, and the bosses Verdant
-Leaf and Cerulean Bell. Wiki sources and open points are in docs/mechanism_questions.md (section
-"Wiki checked 2026-12-06 (mechanics pass, D)"). Each test builds its state by hand."""
+Leaf and Cerulean Bell. The wiki is the source for each rule; engine choices where it is silent
+are in docs/mechanism_questions.md. Each test builds its state by hand."""
+from __future__ import annotations
 
 from dataclasses import replace
 

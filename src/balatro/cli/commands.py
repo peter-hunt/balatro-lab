@@ -1,4 +1,5 @@
 """The REPL command handlers. Each takes a Session and returns a result dict with a "type" key."""
+from __future__ import annotations
 
 import json
 import random

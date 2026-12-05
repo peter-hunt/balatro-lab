@@ -23,6 +23,7 @@ Hooks, in the order the engine calls them:
 Every boss in blinds.yaml now has a rule. The engine lets a Joker be sold during a blind only
 for Verdant Leaf (engine._playing_actions).
 """
+from __future__ import annotations
 
 from dataclasses import replace
 from typing import TYPE_CHECKING

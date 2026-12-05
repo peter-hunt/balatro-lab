@@ -1,4 +1,5 @@
 """Policies: first, random, greedy, and the greedy blind-skip rule."""
+from __future__ import annotations
 
 from dataclasses import replace
 

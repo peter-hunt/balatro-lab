@@ -14,6 +14,7 @@ no terminal bonus; `info` reports the outcome, the ante and the number of action
 Stepping with a masked index raises ValueError (the mask is the contract, as in Gymnasium).
 A run ends at WON or LOST (terminated), or after `max_actions` actions (truncated).
 """
+from __future__ import annotations
 
 from typing import Any
 

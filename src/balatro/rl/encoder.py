@@ -16,6 +16,7 @@ The boss is not identified (its id is not in the vector), and jokers and consuma
 counted, not identified. Both would need their own encoding (a later step). Hand cards beyond
 MAX_HAND are not encoded (see rl/codec.py).
 """
+from __future__ import annotations
 
 import math
 

@@ -252,7 +252,7 @@ Tests: `tests/test_vouchers_m7.py`. Code: `vouchers.py`, `decks.py`, `economy.py
 Vouchers (all 32 are in `data/vouchers.yaml`):
 
 - Implemented, base and upgrade where the upgrade can be bought: Seed Money and Money Tree (interest cap $10 and $20, `vouchers.interest_cap`); Telescope (the Celestial pack's first choice is the planet of the most played hand; ties go to the higher hand; none before a hand is played); Observatory (X1.5 per planet card held for its hand, scoring stage 6); Omen Globe (each Arcana pack card is a Spectral with 20%); Hone and Glow Up (edition odds in `modifiers.py`, Glow Up supersedes Hone); Hieroglyph (-1 hand per round, -1 ante when bought, ante not below 1). Petroglyph's rule is written (-1 discard, -1 ante) but purchase is refused, since upgrade unlocks are not tracked.
-- Not implemented, deliberately: Illusion and Magic Trick (the shop draws no playing cards in its own slots; Illusion's seals are open, Q33); Liquidation's sell-value cut (`shop.sell_value` is in shop.py, another milestone's file). Blank is a placeholder, as before.
+- Implemented since M5: Illusion and Magic Trick (playing cards in the shop, `shop.py`), Liquidation's sell-value cut and Blank. Illusion's seals stay open (Q33).
 - Already working before M7 and unchanged: Overstock, Overstock Plus, Clearance Sale, Liquidation's discount, Reroll Surplus and Glut, Tarot and Planet Merchant and Tycoon, Crystal Ball, Grabber, Nacho Tong, Wasteful, Recyclomancy, Antimatter, Paint Brush, Palette, Director's Cut, Retcon.
 
 Decks:

@@ -1,6 +1,13 @@
 # Design notes
 
-Companion to the [README](../README.md). Covers the data-model decision, where game content lives, and the engine API outline. Status: the one-blind engine (hands, scoring, content loading, play and discard to win or lose) is implemented and tested. The shop (offers, rerolls, buying, selling) and booster packs (planet and joker picks, skip) are implemented; the shop reference is [shop.md](shop.md). Blind select is implemented: skipping small and big blinds for a tag, boss selection per ante, and boss rerolls (Director's Cut, Retcon). Tarot and spectral effects (except those that create or destroy jokers) and the 23 regular boss rules are implemented (`consumables.py`, `bosses.py`; see [roadmap.md](roadmap.md)). Playing-card packs and the shop and pack tags are still stubs.
+Companion to the [README](../README.md). Covers the data-model decision, where game content lives, and the engine API outline. For what is built and what is next, read [roadmap.md](roadmap.md), which is the single status document; this file does not repeat it.
+
+## 0. Tenets
+
+1. **The Balatro simulator comes first.** The work is a faithful, deterministic, seedable game engine. The ML side (`src/balatro/rl/`, the `sim` policies, anything that needs numpy or Gymnasium) is deferred: do not design, extend or optimise it for now, and do not let it shape engine decisions. It stays working and tested as it is. Decided 2026-12-05.
+2. **The wiki is the source of truth for rules.** [balatrowiki.org](https://balatrowiki.org) says how the game works; docs here do not copy its text. [mechanism_questions.md](mechanism_questions.md) records only where the engine diverges from the wiki or where the wiki is silent and a ruling was made.
+3. **Plain Python, few dependencies.** The engine needs PyYAML only. It targets Python 3.11 or newer (decided 2026-12-05, from 3.15.2), so use `TypeVar` and `from __future__ import annotations` rather than 3.12+ syntax (`def f[T]`, `type X = ...`). The syntax and the type checker (`mypy --python-version 3.11`) are checked; no 3.11 interpreter was available locally, so a run on 3.11 itself is unverified.
+4. **Content is data.** Game content lives in YAML, behaviour in code (section 1 and 3).
 
 ## 1. Three kinds of data
 
@@ -208,72 +215,11 @@ Rules of the split:
 4. `engine` for one blind (play and discard until win or loss).
 5. Shop, consumables and antes.
 6. Jokers, one family at a time.
-7. RL environment and baselines.
+7. RL environment and baselines. Deferred: see section 0 (tenet 1).
 
-## 15. Blinds, antes, and stakes: data and hardcoded behavior (added after section 14)
+## 8b. Early open questions (historical)
 
-The three tables from the source list are now data. Their numbers and text live in YAML, and the behavior they describe does not.
-
-**In data (`src/balatro/data/`):**
-- `blinds.yaml`: all 30 blinds (2 blinds, 23 bosses, 5 showdown bosses). `chips_multiplier` is the score target as a multiple of the ante's base chips. `min_ante` is `null` for "Any". `matador_compatible`, `reward`, and `description` are recorded as given.
-- `antes.yaml`: base chips for antes 0 to 39 in three columns (White, Green, Purple). `showdown` is true at antes 8, 16, 24, and 32. Ante 39 is stored as `.inf` because the game's value overflows.
-- `stakes.yaml`: names, game order (`level`), description, and the deck each stake unlocks.
-
-**Hardcoded, implemented in code (the loader only warns until then):**
-
-Boss effects, one effect key per boss in `blinds.yaml`:
-
-| Blind | Effect key | Rule to implement |
-|---|---|---|
-| The Hook | `boss.the_hook` | Discard 2 random cards after each hand played. |
-| The Ox | `boss.the_ox` | Playing the most-played hand sets money to $0. |
-| The House | `boss.the_house` | First hand is drawn face down. |
-| The Wall | `boss.the_wall` | No special rule beyond the 4x target. |
-| The Wheel | `boss.the_wheel` | Each card drawn has a 1 in 7 chance of being face down. |
-| The Arm | `boss.the_arm` | Playing a hand decreases its level. |
-| The Club | `boss.the_club` | Club cards are debuffed. |
-| The Fish | `boss.the_fish` | Cards drawn face down after each hand played. |
-| The Psychic | `boss.the_psychic` | Must play exactly 5 cards. |
-| The Goad | `boss.the_goad` | Spade cards are debuffed. |
-| The Water | `boss.the_water` | Start the blind with 0 discards. |
-| The Window | `boss.the_window` | Diamond cards are debuffed. |
-| The Manacle | `boss.the_manacle` | Hand size -1. |
-| The Eye | `boss.the_eye` | No hand type may repeat within the blind. |
-| The Mouth | `boss.the_mouth` | Only one hand type may be played this blind. |
-| The Plant | `boss.the_plant` | Face cards are debuffed. |
-| The Serpent | `boss.the_serpent` | After each play or discard, always draw 3 cards. |
-| The Pillar | `boss.the_pillar` | Cards played earlier this ante are debuffed. |
-| The Needle | `boss.the_needle` | Only one hand may be played. |
-| The Head | `boss.the_head` | Heart cards are debuffed. |
-| The Tooth | `boss.the_tooth` | Lose $1 per card played. |
-| The Flint | `boss.the_flint` | Base chips and mult are halved. |
-| The Mark | `boss.the_mark` | Face cards are drawn face down. |
-| Amber Acorn | `showdown.amber_acorn` | Flips and shuffles all Joker cards. |
-| Verdant Leaf | `showdown.verdant_leaf` | All cards debuffed until one Joker is sold. |
-| Violet Vessel | `showdown.violet_vessel` | No special rule beyond the 6x target. |
-| Crimson Heart | `showdown.crimson_heart` | One random Joker is disabled each hand. |
-| Cerulean Bell | `showdown.cerulean_bell` | One card is always selected. |
-
-Boss selection (`blinds.py`): `assign_boss` draws the boss when an ante starts, from the pool filtered by `min_ante` and `showdown`. Only bosses with the fewest appearances (`RunState.boss_counts`) are eligible, so no boss repeats until all have appeared. Showdown Blinds come only at multiples of `rules.max_ante` (8, 16, ...). Boss rules are applied from `bosses.py`: at deal (debuffs, face-down), at play and discard (void plays, Hook, Serpent), and at blind start (Needle, Water, Amber Acorn, Crimson Heart), with money and level effects after each play (Tooth, Ox, Arm). Verdant Leaf and Cerulean Bell are implemented (2026-12-06). See section 16.
-
-Stake effects, one key per stake in `stakes.yaml`:
-
-- **Red:** a Small Blind pays no reward money.
-- **Green and Purple:** the required score scales faster per ante. The per-stake numbers are in `antes.yaml`, so the engine reads the column for the current stake. No extra formula is needed.
-- **Black:** the shop can offer Eternal Jokers, which cannot be sold or destroyed.
-- **Blue:** -1 discard per round.
-- **Orange:** the shop can offer Perishable Jokers, which are debuffed after 5 rounds.
-- **Gold:** the shop can offer Rental Jokers, which cost $3 per round.
-
-Decks are in `decks.yaml` and `decks.py`. `new_run(seed, store, deck=...)` applies a deck's changes to the rules, builds the run's cards once (so every round uses the same deck), and adds its starting consumables and vouchers. Implemented: the rule changes (hands, discards, hand size, slots, money, blind size), Abandoned (no face cards), Checkered (26 spades and 26 hearts), Erratic (random ranks and suits from the `deck_build` stream), Plasma (chips and mult averaged at scoring, stage 7 in section 12), and Green (round-end money for unused hands and discards). Ghost's spectrals in the shop and Anaglyph's Double Tag after each boss are implemented (M7). Ghost's starting Hex is not, so that card cannot be used yet. The starting vouchers are stored on the run but do nothing until vouchers are loaded. Deck unlock conditions are recorded as data only. Nothing checks or records them. Without a deck, a run uses the base rules, so the Red Deck's +1 discard is not in the default run. Stakes accumulate (wiki, Stakes page: each stake applies all previous stakes' modifiers). Red, Blue, Green and Purple effects, and the sticker rules, are implemented. Green Stake does not remove interest; the Green Deck does.
-
-**Open questions for this section:**
-1. Resolved (wiki, 2026-12-03): a Purple (or higher) run reads the Purple column only. The Green column is not added on top.
-2. `rules.yaml`'s `ante_base_chips` now matches the White column of `antes.yaml`. The loader checks this, so the two cannot drift apart again. Making `rules.yaml` read from `antes.yaml` directly is still open.
-3. Resolved (wiki, 2026-12-03): the Ox breaks a tie at random, and the most played hand is fixed at the start of each ante. See section 13.
-4. Open: endless antes 9 to 13 match the wiki's formula only when the result is truncated to two significant figures. The wiki says "rounded". The data keeps the truncated values for now. Confirm against the in-game Collection values before changing anything.
-
-## 6. Open questions
+Settled or moved since; kept for the record. Current rulings are in section 13.
 
 1. Pure immutable state, or mutable state with explicit copies? Measure once the engine runs.
 2. Hand hierarchy: confirm that the chosen hand is the highest-ranked type, not the highest score.
@@ -311,7 +257,7 @@ The scoring pipeline (section 4) calls only `on_hand_played`, once per hand. Jok
 3. **Bespoke classes** for copiers, scaling and state, deck and consumable changes, destruction, and rule modifiers.
 4. **Per-run joker state** lives on a `JokerInstance` (joker id, counter, and sell value) in `RunState`, so jokers stay immutable.
 
-### Open questions (edge cases and ambiguities)
+### Open questions at the time (historical; answered in section 13)
 
 Ordering and triggers:
 1. Per-card jokers (Greedy, Fibonacci, Scary Face, and so on): run after all cards (current rule), or interleaved with each card as the game does?
@@ -391,7 +337,7 @@ Resolved questions from section 9 are recorded here. Section 9 is kept as the hi
 
 ## 11. Open questions
 
-Moved to [docs/mechanism_questions.md](mechanism_questions.md). That file is the single list of open mechanism questions.
+Moved to [mechanism_questions.md](mechanism_questions.md), which lists engine rulings and divergences from the wiki.
 
 ## 12. Scoring order and modifiers (current)
 
@@ -442,7 +388,7 @@ Done in M3 (roadmap.md): joker editions and stickers on instances, and per-run j
 
 ## 13. Mechanism answers (confirmed)
 
-Answers from [mechanism_questions.md](mechanism_questions.md). Where an answer differs from the earlier default, the answer here wins.
+Settled rulings: the owner's decisions and rules the wiki settled. Where an answer differs from an earlier default, the answer here wins. Open items and wiki divergences are in [mechanism_questions.md](mechanism_questions.md).
 
 ### Scoring and retriggers
 
@@ -489,7 +435,7 @@ Answers from [mechanism_questions.md](mechanism_questions.md). Where an answer d
 - Wild cards count as every suit for any joker that gives a suit-based bonus. Examples: Ancient Joker, Castle, Seeing Double, Flower Pot, Blackboard, the Sinful Jokers (such as Lusty Joker), and the suit-oriented Jokers (such as Rough Gem).
 - Glass cards break after all scoring of a hand. Retriggers do not roll the break chance again.
 - Blue seal: applies to the final hand actually played in the round, if the seal card is held in hand at that point.
-- Purple seal: creates a Tarot when the sealed card is discarded. No Tarot is created if the consumable slots are full. The "per discard" count is still to confirm (see [mechanism_questions.md](mechanism_questions.md)).
+- Purple seal: creates a Tarot for each sealed card that is discarded, while a consumable slot is free. Several sealed cards in one discard each give a Tarot (owner's ruling, 2026-12-05). The Hook's forced discards count. When the slots fill, the remaining sealed cards give nothing. Code: `consumables.purple_seal_tarots`.
 - Gold seal: $3 each time the sealed card is played and scores. Retriggers from joker effects each add another $3.
 - Oops! All 6s affects every listed probability in the game, including ones with undesirable results such as Cavendish's extinction chance. The one exception is the 1 in 4 flip chance in the X-ray Vision challenge. Challenge modes are deferred.
 
@@ -535,8 +481,8 @@ Answers from balatrowiki.org, checked against the wiki's wikitext. They resolve 
 - **Q19 (Splash):** every played card counts for scoring, and its extra cards also trigger seals, enhancements and joker effects.
 - **Q21 (Credit Card):** the -$20 floor is a Credit Card effect. Without an owned Credit Card, the floor is $0. Selling a Credit Card while in debt blocks buying until the debt is cleared. Green Stake earns no interest.
 - **Q22 (Legendary jokers):** only from The Soul, which replaces a card in an Arcana or Spectral slot with a 3 in 1000 chance. They are never sold in the shop. Their code buy price is 20, but the data keeps null because they are not shop items.
-- **Mechanism Q30 (discard hooks):** Faceless Joker, Trading Card and Burnt Joker fire once per discard action (Burnt on the first discard action of each round; Trading Card on the first discard of a blind, single card only). Mail-In Rebate fires once per matching card.
-- **Mechanism Q20 (Purple Seal):** one Tarot per sealed card discarded, if a consumable slot is free. Several sealed cards in one discard are not stated on the page, so that case is unconfirmed.
+- **Mechanism Q30 (discard hooks):** Faceless Joker, Trading Card and Burnt Joker fire once per discard action (Burnt on the first discard action of each round; Trading Card on the first discard of a blind, single card only; The Hook's forced discard of a single card also triggers it every time, since it does not use a discard: wiki, Trading_Card). Mail-In Rebate fires once per matching card.
+- **Mechanism Q20 (Purple Seal):** decided, see the Purple seal line under Enhancements and seals.
 - **Ox (section 15, Q3):** ties are broken at random. The most played hand is fixed at the start of each ante. Royal Flush counts as Straight Flush. Only the scoring hand's type counts.
 - **Hand hierarchy (section 6, Q2):** the highest-ranked hand type wins, regardless of level or score.
 - **Plasma averaging (open):** the Plasma balance averages chips and mult as exact numbers, with no rounding. The wiki page checked does not state rounding, so this is a design choice until confirmed in game.
@@ -544,34 +490,7 @@ Answers from balatrowiki.org, checked against the wiki's wikitext. They resolve 
 - **Starting values (rules.yaml):** 4 hands (Hands page), 3 discards (Discards page; 2 on Blue and above), 8 hand size (Hand size page), $4 starting money (Money page), 5 joker slots (Joker slot page), 2 consumable slots (Consumable slot page). The earlier note that these were unverified is resolved.
 - **Round payouts for unused hands:** $1 per unused hand on the Cash Out screen, $2 in Green, none under The Omelette or Mad World (Hands page). Not yet modelled in the engine.
 
-### Checked on the wiki (2026-12-06, agent E)
-
-Rulings below were re-checked against balatrowiki.org (`https://balatrowiki.org/w/<Page>`). Full table and the open items are in [mechanism_questions.md](mechanism_questions.md), "Wiki audit 2026-12-06 (agent E)". Rulings not listed here have no marker from this pass.
-
-Confirmed:
-- **Ox** (section 16): the chosen hand is the most played hand at the start of the ante, ties random, playing it sets money to $0. [The_Ox](https://balatrowiki.org/w/The_Ox)
-- **Arm** (section 16): lowers the played hand's level by 1, not below 1. [The_Arm](https://balatrowiki.org/w/The_Arm)
-- **Flint** (section 16): halves chips and mult, rounded up. The wiki says "Base Chips and Mult" (see R3). [The_Flint](https://balatrowiki.org/w/The_Flint)
-- **Serpent** (section 16): "always draw 3 cards" after a play or discard. [The_Serpent](https://balatrowiki.org/w/The_Serpent)
-- **Pillar** (section 16): debuffs cards played earlier in the ante. [The_Pillar](https://balatrowiki.org/w/The_Pillar)
-- **Eye, Mouth** (section 16): a forbidden play scores nothing and wastes the hand. [The_Eye](https://balatrowiki.org/w/The_Eye), [The_Mouth](https://balatrowiki.org/w/The_Mouth)
-- **Hanged Man** (section 16): destroys up to 2 selected cards permanently. [Hanged_Man](https://balatrowiki.org/w/Hanged_Man)
-- **Purple Seal** (section 13): one Tarot per sealed card discarded, if a slot is free. The multi-card count stays open. [Purple_Seal](https://balatrowiki.org/w/Purple_Seal)
-- **Seltzer** (section 13, Q3): 10 hands, removed after the 10th. [Seltzer](https://balatrowiki.org/w/Seltzer)
-- **Madness** (section 13, Q10): cannot destroy itself, does not destroy on a Boss Blind, Eternal jokers protected. [Madness](https://balatrowiki.org/w/Madness)
-- **Ancient Joker** (section 13, Q17): suit changes at end of round, evenly among the three suits not in use. Wild cards count. Copies pick the same suit. [Ancient_Joker](https://balatrowiki.org/w/Ancient_Joker)
-- **The Idol** (section 13, Q17): a random non-Stone card from the deck, chosen at the end of each round. [The_Idol](https://balatrowiki.org/w/The_Idol)
-- **Mail-In Rebate** (section 13, Q17): rank chosen weighted by the deck's composition. [Mail-In_Rebate](https://balatrowiki.org/w/Mail-In_Rebate)
-- **Perkeo** (section 13): creates a Negative copy of a random held consumable when leaving the shop. Other modifiers not stated. [Perkeo](https://balatrowiki.org/w/Perkeo)
-- **Hiker** (section 13, Q15): +5 Chips permanently per scoring, and retriggers add another +5. [Hiker](https://balatrowiki.org/w/Hiker)
-- **Credit Card** (section 13, Q21): debt limit -$20. [Credit_Card](https://balatrowiki.org/w/Credit_Card)
-- **Oops! All 6s** (section 13, Q14): doubles every listed probability, including Business Card, 8 Ball and Space Joker. [Oops!_All_6s](https://balatrowiki.org/w/Oops!_All_6s)
-- **Death** (section 16): copies enhancements and editions (seal implied). The debuff carries over, which contradicts R9. [Death](https://balatrowiki.org/w/Death)
-- **Sixth Sense** (M4 decision 33): activates after all scoring is complete, so the 6 scores first. [Sixth_Sense](https://balatrowiki.org/w/Sixth_Sense)
-
-Contradicts or unclear (rulings not changed here):
-- **Trading Card, once per blind** (section 13, Mechanism Q30). The wiki says the Hook's discards do not count toward the player's discards, so Trading Card "can activate more than once in a Blind". [Trading_Card](https://balatrowiki.org/w/Trading_Card), [The_Hook](https://balatrowiki.org/w/The_Hook)
-- **Showman, "possession"** (section 13). The wiki does not define it, and a note implies duplicates persist after the Showman is sold. The "currently owned" ruling is unconfirmed. [Showman](https://balatrowiki.org/w/Showman)
+Wiki re-checks and the places where the engine still differs from the wiki are listed in [mechanism_questions.md](mechanism_questions.md), section 1.
 
 ## 14. Main loop structure
 
@@ -624,7 +543,70 @@ A feature is switched on by enumerating its actions in `legal_actions`. An actio
 - `blinds.yaml` has only small and big. Boss selection needs boss content (with its `effect` key). The loop test registers a placeholder boss on its own store copy.
 - `rules.yaml` and `hands.yaml` are the only inputs to `new_run`, apart from deck and voucher data. Shop odds and prices come from `shop.yaml`, `packs.yaml`, `jokers.yaml` and `vouchers.yaml`.
 - Tag gaps: all 24 tags are applied (see [tags.md](tags.md)). Joker tags wait while no eligible joker is implemented. Tag unlock conditions are not checked.
-- Shop and pack gaps (updated after M5 and M7): editions in shop offers are rolled from the wiki odds in `modifiers.py`; Standard packs offer playing cards; Illusion and Magic Trick are not implemented (Illusion seals are open, Q33); Liquidation's sell cut is not implemented; Petroglyph is bought as a refused item because unlocks are not tracked. Vouchers with ongoing effects (Seed Money, Money Tree, Telescope, Observatory, Omen Globe, Hone, Glow Up, Hieroglyph) are applied (see `vouchers.py`).
+- Shop and pack gaps (updated after M5 and M7): editions in shop offers are rolled from the wiki odds in `modifiers.py`; Standard packs offer playing cards; Illusion and Magic Trick are implemented (Illusion seals are open, Q33); Liquidation's sell cut is implemented; Petroglyph is bought as a refused item because unlocks are not tracked. Vouchers with ongoing effects (Seed Money, Money Tree, Telescope, Observatory, Omen Globe, Hone, Glow Up, Hieroglyph) are applied (see `vouchers.py`).
+
+## 15. Blinds, antes, and stakes: data and hardcoded behavior
+
+The three tables from the source list are now data. Their numbers and text live in YAML, and the behavior they describe does not.
+
+**In data (`src/balatro/data/`):**
+- `blinds.yaml`: all 30 blinds (2 blinds, 23 bosses, 5 showdown bosses). `chips_multiplier` is the score target as a multiple of the ante's base chips. `min_ante` is `null` for "Any". `matador_compatible`, `reward`, and `description` are recorded as given.
+- `antes.yaml`: base chips for antes 0 to 39 in three columns (White, Green, Purple). `showdown` is true at antes 8, 16, 24, and 32. Ante 39 is stored as `.inf` because the game's value overflows.
+- `stakes.yaml`: names, game order (`level`), description, and the deck each stake unlocks.
+
+**Hardcoded, implemented in code (the loader only warns until then):**
+
+Boss effects, one effect key per boss in `blinds.yaml`:
+
+| Blind | Effect key | Rule to implement |
+|---|---|---|
+| The Hook | `boss.the_hook` | Discard 2 random cards after each hand played. |
+| The Ox | `boss.the_ox` | Playing the most-played hand sets money to $0. |
+| The House | `boss.the_house` | First hand is drawn face down. |
+| The Wall | `boss.the_wall` | No special rule beyond the 4x target. |
+| The Wheel | `boss.the_wheel` | Each card drawn has a 1 in 7 chance of being face down. |
+| The Arm | `boss.the_arm` | Playing a hand decreases its level. |
+| The Club | `boss.the_club` | Club cards are debuffed. |
+| The Fish | `boss.the_fish` | Cards drawn face down after each hand played. |
+| The Psychic | `boss.the_psychic` | Must play exactly 5 cards. |
+| The Goad | `boss.the_goad` | Spade cards are debuffed. |
+| The Water | `boss.the_water` | Start the blind with 0 discards. |
+| The Window | `boss.the_window` | Diamond cards are debuffed. |
+| The Manacle | `boss.the_manacle` | Hand size -1. |
+| The Eye | `boss.the_eye` | No hand type may repeat within the blind. |
+| The Mouth | `boss.the_mouth` | Only one hand type may be played this blind. |
+| The Plant | `boss.the_plant` | Face cards are debuffed. |
+| The Serpent | `boss.the_serpent` | After each play or discard, always draw 3 cards. |
+| The Pillar | `boss.the_pillar` | Cards played earlier this ante are debuffed. |
+| The Needle | `boss.the_needle` | Only one hand may be played. |
+| The Head | `boss.the_head` | Heart cards are debuffed. |
+| The Tooth | `boss.the_tooth` | Lose $1 per card played. |
+| The Flint | `boss.the_flint` | Base chips and mult are halved. |
+| The Mark | `boss.the_mark` | Face cards are drawn face down. |
+| Amber Acorn | `showdown.amber_acorn` | Flips and shuffles all Joker cards. |
+| Verdant Leaf | `showdown.verdant_leaf` | All cards debuffed until one Joker is sold. |
+| Violet Vessel | `showdown.violet_vessel` | No special rule beyond the 6x target. |
+| Crimson Heart | `showdown.crimson_heart` | One random Joker is disabled each hand. |
+| Cerulean Bell | `showdown.cerulean_bell` | One card is always selected. |
+
+Boss selection (`blinds.py`): `assign_boss` draws the boss when an ante starts, from the pool filtered by `min_ante` and `showdown`. Only bosses with the fewest appearances (`RunState.boss_counts`) are eligible, so no boss repeats until all have appeared. Showdown Blinds come only at multiples of `rules.max_ante` (8, 16, ...). Boss rules are applied from `bosses.py`: at deal (debuffs, face-down), at play and discard (void plays, Hook, Serpent), and at blind start (Needle, Water, Amber Acorn, Crimson Heart), with money and level effects after each play (Tooth, Ox, Arm). Verdant Leaf and Cerulean Bell are implemented (2026-12-06). See section 16.
+
+Stake effects, one key per stake in `stakes.yaml`:
+
+- **Red:** a Small Blind pays no reward money.
+- **Green and Purple:** the required score scales faster per ante. The per-stake numbers are in `antes.yaml`, so the engine reads the column for the current stake. No extra formula is needed.
+- **Black:** the shop can offer Eternal Jokers, which cannot be sold or destroyed.
+- **Blue:** -1 discard per round.
+- **Orange:** the shop can offer Perishable Jokers, which are debuffed after 5 rounds.
+- **Gold:** the shop can offer Rental Jokers, which cost $3 per round.
+
+Decks are in `decks.yaml` and `decks.py`. `new_run(seed, store, deck=...)` applies a deck's changes to the rules, builds the run's cards once (so every round uses the same deck), and adds its starting consumables and vouchers. Implemented: the rule changes (hands, discards, hand size, slots, money, blind size), Abandoned (no face cards), Checkered (26 spades and 26 hearts), Erratic (random ranks and suits from the `deck_build` stream), Plasma (chips and mult averaged at scoring, stage 7 in section 12), and Green (round-end money for unused hands and discards). Ghost's spectrals in the shop and Anaglyph's Double Tag after each boss are implemented (M7). Ghost's starting Hex is not, so that card cannot be used yet. The starting vouchers are stored on the run but do nothing until vouchers are loaded. Deck unlock conditions are recorded as data only. Nothing checks or records them. Without a deck, a run uses the base rules, so the Red Deck's +1 discard is not in the default run. Stakes accumulate (wiki, Stakes page: each stake applies all previous stakes' modifiers). Red, Blue, Green and Purple effects, and the sticker rules, are implemented. Green Stake does not remove interest; the Green Deck does.
+
+**Open questions for this section:**
+1. Resolved (wiki, 2026-12-03): a Purple (or higher) run reads the Purple column only. The Green column is not added on top.
+2. `rules.yaml`'s `ante_base_chips` now matches the White column of `antes.yaml`. The loader checks this, so the two cannot drift apart again. Making `rules.yaml` read from `antes.yaml` directly is still open.
+3. Resolved (wiki, 2026-12-03): the Ox breaks a tie at random, and the most played hand is fixed at the start of each ante. See section 13.
+4. Open: endless antes 9 to 13 match the wiki's formula only when the result is truncated to two significant figures. The wiki says "rounded". The data keeps the truncated values for now. Confirm against the in-game Collection values before changing anything.
 
 ## 16. Consumable and boss rules (implemented 2026-12-05)
 
@@ -639,5 +621,5 @@ Sources: balatrowiki.org, checked 2026-12-04 (see [wiki_review.md](wiki_review.m
 - **Void plays.** A play a blind forbids (The Psychic with a hand that is not five cards, The Eye's repeat, The Mouth's other types) is legal, scores nothing and uses the hand. This keeps every round playable.
 - **Flint** halves chips and mult rounded up. **Tooth** costs $1 per card played. **Ox** fixes its hand at the start of the ante and sets money to $0 when that hand is played. **Arm** lowers the played hand's level by 1, not below 1.
 - **Hook** discards two random cards before the refill; they are not discards. **Serpent** draws the larger of 3 and the normal refill after a play or discard.
-- Decisions where the wiki is silent, and the open questions they leave, are in [mechanism_questions.md](mechanism_questions.md) (items R1 to R10).
+- Decisions where the wiki is silent, and the open questions they leave, are in [mechanism_questions.md](mechanism_questions.md) (items R1 to R10 and the divergence table).
 

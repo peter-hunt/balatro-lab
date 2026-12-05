@@ -14,6 +14,7 @@ edition chances from shop.yaml (pack_card_*_pct, unverified). A taken card joins
 A choice the engine cannot apply yet is shown but marked implemented=False, so it cannot be
 picked. Tarot and spectral effects that need jokers are not written yet.
 """
+from __future__ import annotations
 
 from dataclasses import replace
 

@@ -11,6 +11,7 @@ Odds are from balatrowiki.org, Card modifiers, "Appearance rates > Jokers" (page
 Stake gates (min_stake) and sticker effects are in data/stickers.yaml; prices in editions.yaml.
 Each roll is one draw on the caller's random stream.
 """
+from __future__ import annotations
 
 from dataclasses import replace
 

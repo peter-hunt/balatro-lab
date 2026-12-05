@@ -20,6 +20,7 @@ The cash out, in order:
      (base $1 per hand; Green Deck $2 per hand and $1 per discard).
   4. Jokers' round-end money (jokers.py), last.
 """
+from __future__ import annotations
 
 from dataclasses import replace
 

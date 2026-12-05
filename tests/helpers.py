@@ -1,4 +1,5 @@
 """Test helpers: build cards from short strings like "10H", "AS", "2C"."""
+from __future__ import annotations
 
 from balatro.cards import Card
 from balatro.enums import Rank, Suit

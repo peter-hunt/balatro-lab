@@ -1,5 +1,6 @@
 """The CLI front end: REPL commands, batch replay, and sim. Logic lives in the engine; these
 tests check parsing, error handling and output, driving the same CLIEngine the REPL uses."""
+from __future__ import annotations
 
 from pathlib import Path
 

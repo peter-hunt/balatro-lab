@@ -8,6 +8,7 @@ Loading fails on:
 Reported as warnings, not errors: effect keys with no implementation yet. Content can be written
 ahead of the code that uses it.
 """
+from __future__ import annotations
 
 import dataclasses
 from dataclasses import dataclass, field

@@ -1,10 +1,11 @@
 """Session state and command plumbing for the CLI: the Session object, card text parsing,
 and the shared guards."""
+from __future__ import annotations
 
 import functools
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, TypeVar
 
 from balatro.actions import (
     Action,
@@ -147,7 +148,10 @@ def _require_run(ctx: Session) -> RunState:
     return ctx.state
 
 
-def _collect[T](values: Sequence[T | None]) -> tuple[T, ...]:
+T = TypeVar("T")
+
+
+def _collect(values: Sequence[T | None]) -> tuple[T, ...]:
     return tuple(v for v in values if v is not None)
 
 

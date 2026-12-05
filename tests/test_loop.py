@@ -1,4 +1,5 @@
 """The main loop: phase transitions, the pack overlay, shop legality and reordering."""
+from __future__ import annotations
 
 from dataclasses import replace
 

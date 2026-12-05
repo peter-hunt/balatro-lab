@@ -1,4 +1,5 @@
 """CLI text templates (balatro/templates/*.txt): tokens, coloring, empty lines, blind blocks."""
+from __future__ import annotations
 
 from dataclasses import replace
 

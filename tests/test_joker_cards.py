@@ -2,6 +2,7 @@
 
 Each test scores a hand with and without the joker, and checks the difference, so the card's own
 chips and the hand's base are not part of the expectation."""
+from __future__ import annotations
 
 from balatro.cards import Card
 from balatro.content.loader import load_content

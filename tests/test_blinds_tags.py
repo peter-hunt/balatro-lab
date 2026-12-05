@@ -1,4 +1,5 @@
 """Boss selection and rerolls (blinds.py), skipping and skip tags (engine.py, tags.py)."""
+from __future__ import annotations
 
 from dataclasses import replace
 

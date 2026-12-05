@@ -3,6 +3,7 @@
 Tags are gained on a skip (gain_tag) and applied in order: immediate tags at once (Top-up,
 Orbital), shop tags when the next shop is entered (enter_shop, called from the round end).
 """
+from __future__ import annotations
 
 from dataclasses import replace
 

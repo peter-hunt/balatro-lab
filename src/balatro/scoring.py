@@ -31,6 +31,7 @@ Lucky (scored) rolls two independent chances per activation: +20 Mult (1 in 5) a
 Vampire's stripping happens before stage 3 (see the stage 2 comment in score_hand). Glass cards
 that break are reported in ScoreBreakdown.glass_breaks; the engine destroys them after the hand.
 """
+from __future__ import annotations
 
 import math
 from collections.abc import Sequence

@@ -1,4 +1,5 @@
 """Cash out and stake effects on money: blind rewards, interest, Gold cards, stake targets."""
+from __future__ import annotations
 
 from dataclasses import replace
 

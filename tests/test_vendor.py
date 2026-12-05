@@ -2,6 +2,7 @@
 
 Vendored code is changed upstream and re-copied, never edited here. If this fails, the file was
 edited in place (revert it), or it was re-copied (update the hash here and in the README)."""
+from __future__ import annotations
 
 import hashlib
 from pathlib import Path

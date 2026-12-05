@@ -2,6 +2,7 @@
 Astronomer, Perkeo, Baseball Card, Credit Card, Showman, plus Castle's and To Do List's round
 choices. Engine effects (shop prices, debt, sales, boss disabling, shop leave) are tested through
 the engine's own steps. Wiki rules and open questions: docs/mechanism_questions.md."""
+from __future__ import annotations
 
 from dataclasses import replace
 

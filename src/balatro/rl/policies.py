@@ -24,6 +24,7 @@ It ignores jokers, editions, enhancements and seals when it estimates a hand's s
     Otherwise leave.
   - Pack: take a choice that needs no targets, else skip.
 """
+from __future__ import annotations
 
 import random
 from collections.abc import Sequence

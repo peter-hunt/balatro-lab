@@ -2,7 +2,9 @@
 
 A Python simulator of [Balatro](https://www.playbalatro.com/) for learning and experimenting with machine-learning models: encodings, architectures, model size, and training methods.
 
-**Status:** the run loop works: hand evaluation, scoring, content loading, play or discard to win or lose a blind, blind select (skip, boss draw, boss rerolls), round-end money (blind reward, unused hands, Gold cards, interest), the shop (offers, rerolls, buying, selling, vouchers), and booster packs (planet and joker picks, skip). All 150 base-game jokers, all 22 tarots and 18 spectrals, all 24 tags, every boss blind's effect, and the non-upgraded vouchers have code. Still open: upgraded vouchers and stake or deck unlocks (no profile yet), the odds inside Arcana, Celestial and Spectral packs, Illusion seals, and save or resume of a run. The RL environment exists but Gymnasium is not a dependency yet. See [docs/roadmap.md](docs/roadmap.md) for what is left and in what order, and [docs/design.md](docs/design.md) for the design.
+**Status:** the simulator is feature-complete for a single run from the first blind to the final ante: hand evaluation, scoring, blind select (skip, boss draw and rerolls), round-end money, the shop (offers, rerolls, buying, selling, vouchers), booster packs, all 150 base-game jokers, 22 tarots and 18 spectrals, 24 tags and every boss blind. `make check` passes and the content validator reports no warnings. Known gaps: the Blue Seal has no code, upgraded vouchers and stake or deck unlocks (no profile yet), the odds inside Arcana, Celestial and Spectral packs, and save or resume of a run. [docs/mechanism_questions.md](docs/mechanism_questions.md) lists where the engine differs from the wiki. See [docs/roadmap.md](docs/roadmap.md) for what is left and [docs/design.md](docs/design.md) for the design.
+
+**Scope:** the Balatro simulator comes first. The RL environment (`src/balatro/rl/`) and the `sim` policies exist and are tested, but ML work is deferred and not being extended. The wiki ([balatrowiki.org](https://balatrowiki.org)) is the source of truth for the rules.
 
 ## Goals
 
@@ -18,7 +20,10 @@ src/balatro/
   cli/            the command-line front end: session.py (state and parsing), commands.py
                   (REPL handlers), render.py (text output), sim.py (sim), app.py (REPL,
                   replay, validate-content, main)
-  engine.py       new_run, legal_actions, step
+  engine.py       step, round end, the action handlers (re-exports new_run, legal_actions)
+  run_setup.py    new_run, start_round, per-round random picks
+  legal.py        legal_actions: every complete action valid now
+  joker_events.py joker hook plumbing: build the context, fire hooks, apply the result
   state.py        RunState, RoundState, RunRules, PackState
   actions.py      action types (positional, atomic selections)
   cards.py        Card, Deck
@@ -39,7 +44,7 @@ docs/design.md    design decisions, content plan, open questions
 
 ## Setup
 
-Requires Python 3.15.2 or newer, installed as the normal (global) interpreter. No virtual environment is used. The only runtime dependency is PyYAML; pytest, ruff and mypy are for development.
+Requires Python 3.11 or newer, installed as the normal (global) interpreter. No virtual environment is used. The only runtime dependency is PyYAML; pytest, ruff and mypy are for development.
 
 ```bash
 python3 -m pip install -e . pytest ruff mypy types-PyYAML

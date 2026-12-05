@@ -1,4 +1,5 @@
 """The observation encoder: fixed length, finite, and deterministic."""
+from __future__ import annotations
 
 import math
 

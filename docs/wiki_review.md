@@ -1,5 +1,7 @@
 # Wiki review: local data and design questions
 
+> **Snapshot from 2026-12-03 to 2026-12-04.** It records what was checked then and is not kept up to date. Where it disagrees with the wiki or with the code, the wiki and the code win. Later divergences and rulings are in [mechanism_questions.md](mechanism_questions.md).
+
 Checked against balatrowiki.org on 2026-12-03, using the wiki's MediaWiki API (wikitext of each page). This file records what was verified, which design questions the wiki resolves, the edge cases and connections it describes, and what still needs a decision. It does not change any YAML data: no numeric value in `src/balatro/data/` disagreed with the wiki.
 
 Numbers are references to [design.md](design.md) (`§`) and [mechanism_questions.md](mechanism_questions.md) (`Q`).

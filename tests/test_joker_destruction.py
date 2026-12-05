@@ -1,9 +1,10 @@
 """Destruction and creation jokers (roadmap M4 family 9), tested through the engine: the blind
 select, play, discard and round-end paths and apply_fire, not only the hook."""
+from __future__ import annotations
 
 from dataclasses import replace
 
-from balatro import joker_state
+from balatro import joker_destruction
 from balatro.actions import Discard, PlayCards, SelectBlind
 from balatro.content.loader import load_content
 from balatro.engine import _finish_round, apply_fire, new_run, step
@@ -365,8 +366,8 @@ def test_destruction_skips_an_eternal_joker_in_fire():
 def test_pool_spectrals_and_commons_are_implemented():
     from balatro import consumables
 
-    assert all(consumables.implemented(STORE, sid) for sid in joker_state.SPECTRAL_POOL)
-    assert sum(1 for j in joker_state.COMMON_JOKERS if j in JOKER_CLASSES) >= 2
+    assert all(consumables.implemented(STORE, sid) for sid in joker_destruction.SPECTRAL_POOL)
+    assert sum(1 for j in joker_destruction.COMMON_JOKERS if j in JOKER_CLASSES) >= 2
 
 
 def test_deck_size_is_unchanged_by_a_non_destroying_play():

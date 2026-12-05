@@ -1,5 +1,6 @@
 """Joker infrastructure (roadmap M3): per-run instances, stage hooks, retriggers, copiers,
 state changes, and a data-driven test joker that runs through every stage."""
+from __future__ import annotations
 
 from dataclasses import FrozenInstanceError, replace
 from typing import ClassVar

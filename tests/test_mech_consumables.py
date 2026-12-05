@@ -5,10 +5,11 @@ Spectral Cards and each card's page, checked 2026-12-06), the seeded picks of Ma
 Sixth Sense, Seance and Invisible Joker, and the tarot draws. Each pick must replay identically for
 the same seed and must vary across seeds.
 """
+from __future__ import annotations
 
 from dataclasses import replace
 
-from balatro import consumables, joker_state
+from balatro import consumables, joker_destruction, joker_state
 from balatro.actions import PlayCards, SelectBlind, UseConsumable
 from balatro.content.loader import load_content
 from balatro.engine import apply_fire, legal_actions, new_run, step
@@ -46,8 +47,8 @@ def _rarity(joker_id: str) -> str:
 
 def test_spectral_pool_for_jokers_is_every_spectral_but_soul_and_black_hole():
     expected = set(STORE.spectrals) - {"the_soul", "black_hole"}
-    assert set(joker_state.SPECTRAL_POOL) == expected
-    assert len(joker_state.SPECTRAL_POOL) == len(set(joker_state.SPECTRAL_POOL))
+    assert set(joker_destruction.SPECTRAL_POOL) == expected
+    assert len(joker_destruction.SPECTRAL_POOL) == len(set(joker_destruction.SPECTRAL_POOL))
 
 
 def test_new_consumable_effects_are_implemented():
@@ -261,7 +262,7 @@ def test_riff_raff_creates_two_common_jokers_chosen_from_the_seed():
         new = [j.id for j in out.jokers[1:]]
         assert len(new) == 2
         for jid in new:
-            assert jid in joker_state.COMMON_JOKERS and jid in JOKER_CLASSES
+            assert jid in joker_destruction.COMMON_JOKERS and jid in JOKER_CLASSES
         created.update(new)
         assert step(state, STORE, SelectBlind()).state == out
     assert len(created) > 2
@@ -274,7 +275,7 @@ def test_seance_creates_a_random_spectral_on_a_straight_flush():
         state = _with_hand(state, "AH", "KH", "QH", "JH", "10H", "2C", "3C", "4C")
         out = step(state, STORE, PlayCards(indices=(0, 1, 2, 3, 4))).state
         assert len(out.consumables) == 1
-        assert out.consumables[0] in joker_state.SPECTRAL_POOL
+        assert out.consumables[0] in joker_destruction.SPECTRAL_POOL
         created.add(out.consumables[0])
         again = step(state, STORE, PlayCards(indices=(0, 1, 2, 3, 4))).state
         assert again == out
@@ -285,7 +286,7 @@ def test_sixth_sense_destroys_the_six_and_creates_a_seeded_spectral():
     state = _with(started_run(4, STORE), jokers=(make_joker("sixth_sense"),))
     state = _with_hand(state, "6H", "2C", "3C", "4C", "5D", "7S", "8S", "9S")
     out = step(state, STORE, PlayCards(indices=(0,))).state
-    assert out.consumables[0] in joker_state.SPECTRAL_POOL
+    assert out.consumables[0] in joker_destruction.SPECTRAL_POOL
     assert len(out.deck_cards) == len(state.deck_cards) - 1  # the single 6 leaves the deck
     assert step(state, STORE, PlayCards(indices=(0,))).state == out
 

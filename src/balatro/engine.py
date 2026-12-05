@@ -26,12 +26,11 @@ Blind select offers SelectBlind(skip=False), SelectBlind(skip=True) for a small 
 (its tag comes from tags.py), and RerollBoss when a voucher allows it (blinds.py). The boss of
 each ante is named when the ante starts, so the boss blind is known before it is played.
 """
+from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
-from functools import lru_cache
-from itertools import combinations
-from typing import Any
+from typing import Any, TypeVar
 
 from balatro import (
     blinds,
@@ -39,7 +38,6 @@ from balatro import (
     consumables,
     decks,
     economy,
-    joker_chance,
     joker_mech_c,
     joker_state,
     packs,
@@ -65,43 +63,66 @@ from balatro.actions import (
     SkipPack,
     UseConsumable,
 )
-from balatro.cards import Card, Deck, replace_first
-from balatro.consumables import create_random_tarot, planet_unlocked, shift_hand_level
-from balatro.content.loader import load_content
+from balatro.cards import Card, replace_first
+from balatro.consumables import (
+    purple_seal_tarots,
+    shift_hand_level,
+)
 from balatro.content.registry import ContentStore
-from balatro.enums import BlindKind, HandType, Phase, Rank, Suit
-from balatro.hands import EvalRules, contained_hands, evaluate
+from balatro.enums import BlindKind, Phase
+from balatro.hands import contained_hands, evaluate
+from balatro.joker_events import (
+    _fire_destroyed,
+    _joker_ctx,
+    _joker_round_end,
+    _passive_mods,
+    _rolled,
+    apply_fire,
+    fire_event,
+)
 from balatro.joker_rounds import Matador
 from balatro.jokers import (
-    RANDOM_TAROT,
-    Effect,
     FireResult,
     JokerBase,
-    JokerContext,
-    PassiveMods,
     active_jokers,
     apply_updates,
     bind_jokers,
     fire,
-    joker_slots_total,
-    make_joker,
-    passive_total,
 )
-from balatro.rng import RngState, stream_key
-from balatro.scoring import HandLevel, ScoreBreakdown, score_hand
-from balatro.state import RoundState, RunRules, RunState, consumable_bonuses
-from balatro.vouchers import observatory_mult, purchase_voucher
+from balatro.legal import (  # noqa: F401  (re-exported: the public API and tests use engine.*)
+    _TERMINAL,
+    MAX_SELECTION,
+    _playing_actions,
+    legal_actions,
+)
+from balatro.run_setup import (  # noqa: F401  (re-exported, as above)
+    BLUE_STAKE_LEVEL,
+    _castle_suit,
+    _round_choices,
+    eval_rules_for,
+    initial_hand_levels,
+    new_run,
+    start_round,
+)
+from balatro.scoring import ScoreBreakdown, score_hand
+from balatro.state import RunState, consumable_bonuses
+from balatro.vouchers import observatory_mult
 
-MAX_SELECTION = 5
-_BLIND_INDEX = {BlindKind.SMALL: 0, BlindKind.BIG: 1, BlindKind.BOSS: 2}
+# The public API. Names moved to legal.py, run_setup.py and joker_events.py stay importable here.
+__all__ = [
+    "MAX_SELECTION",
+    "StepResult",
+    "apply_fire",
+    "eval_rules_for",
+    "fire_event",
+    "initial_hand_levels",
+    "legal_actions",
+    "new_run",
+    "start_round",
+    "step",
+]
+
 _NEXT_BLIND = {BlindKind.SMALL: BlindKind.BIG, BlindKind.BIG: BlindKind.BOSS}
-_TERMINAL = frozenset({Phase.WON, Phase.LOST})
-
-
-@lru_cache(maxsize=1)
-def _default_store() -> ContentStore:
-    """Content for legal_actions() when the caller does not pass a store."""
-    return load_content()
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,318 +137,6 @@ class StepResult:
 RoundEndStage = Callable[[RunState, ContentStore], tuple[RunState, list[tuple[str, int]]]]
 
 
-def new_run(
-    seed: int,
-    store: ContentStore,
-    rules: RunRules | None = None,
-    deck: str | None = None,
-    stake: str = "white",
-) -> RunState:
-    """Start a run at ante 1 at the small blind's blind select. `stake` is an id in stakes.yaml.
-
-    `deck` is an id in decks.yaml. None (the default) plays the base rules from rules.yaml with
-    the standard 52 cards, which is how runs have always been played here. Pass "red" for the
-    game's starting deck. `rules` replaces the base rules before the deck's changes apply."""
-    if stake not in store.stakes:
-        raise ValueError(f"unknown stake {stake!r}")
-    base = rules if rules is not None else RunRules.from_content(store.rules)
-    rng = RngState.from_seed(seed)
-    if deck is None:
-        run_rules, cards = base, Deck.standard().cards
-        consumables: tuple[str, ...] = ()
-        vouchers: frozenset[str] = frozenset()
-    else:
-        deck_def = store.decks[deck]
-        run_rules = decks.apply_deck_rules(base, deck_def)
-        cards, rng = decks.build_deck_cards(deck_def, rng)
-        consumables = deck_def.starting_consumables
-        vouchers = frozenset()
-    if store.stakes[stake].level >= BLUE_STAKE_LEVEL:
-        run_rules = replace(run_rules, discards_per_round=run_rules.discards_per_round - 1)
-    state = RunState(
-        rules=run_rules,
-        phase=Phase.BLIND_SELECT,
-        ante=1,
-        money=run_rules.starting_money,
-        rng=rng,
-        deck_id=deck,
-        stake=stake,
-        deck_cards=cards,
-        hand_levels=initial_hand_levels(store),
-        consumables=consumables,
-        vouchers=vouchers,
-    )
-    if deck is not None:
-        # Starting vouchers are bought, so their rule changes (Crystal Ball, Overstock, ...) apply.
-        for voucher_id in store.decks[deck].starting_vouchers:
-            state = purchase_voucher(state, store, voucher_id)
-    state = blinds.assign_boss(state, store)  # the boss of ante 1, drawn before the first blind
-    return state  # the first SelectBlind deals the small blind
-
-
-BLUE_STAKE_LEVEL = 5  # stakes.yaml: -1 discard per round
-
-
-def initial_hand_levels(store: ContentStore) -> dict[HandType, HandLevel]:
-    """Every hand at level 1, using base values from hands.yaml."""
-    levels: dict[HandType, HandLevel] = {}
-    for hand_id in store.hands:
-        hand = store.hands[hand_id]
-        levels[HandType(hand_id)] = HandLevel(level=1, chips=hand.base_chips, mult=hand.base_mult)
-    return levels
-
-
-def _castle_suit(state: RunState, kind: BlindKind) -> tuple[RunState, Suit | None]:
-    """Castle's suit for this round: drawn at round start, weighted by the suit composition of the
-    run's deck (wiki: "chosen proportionally to the suit composition"). Drawn only when Castle is
-    owned. With no suited card in the deck it is None (Castle then counts Spades)."""
-    if not any(joker.id == "castle" for joker in state.jokers):
-        return state, None
-    suits = list(Suit)
-    weights = [
-        float(sum(1 for c in state.deck_cards if c.suit is s and not c.is_stone())) for s in suits
-    ]
-    if sum(weights) == 0:
-        return state, None
-    context = {"ante": state.ante, "blind": _BLIND_INDEX[kind]}
-    index, rng = state.rng.draw_weighted(stream_key("castle_suit", **context), weights)
-    return replace(state, rng=rng), suits[index]
-
-
-def _round_choices(
-    state: RunState, kind: BlindKind, store: ContentStore
-) -> tuple[RunState, Rank | None, HandType | None]:
-    """Round-chosen values for Mail-In Rebate (a rank, weighted by the run's deck, Ace when the
-    deck has none) and To Do List (a poker hand, uniform). Each is drawn from its own stream, and
-    only when the joker is owned, so other runs draw nothing extra (Q17: the stream is a choice).
-    To Do List draws from the hands a Planet card could show now: a secret hand counts once it
-    has been played in the run (wiki; planet_unlocked, the same gate as Planet cards)."""
-    owned = {joker.id for joker in state.jokers}
-    context = {"ante": state.ante, "blind": _BLIND_INDEX[kind]}
-    rng = state.rng
-    rank: Rank | None = None
-    hand: HandType | None = None
-    if "mail_in_rebate" in owned:
-        ranks = list(Rank)
-        weights = [
-            float(sum(1 for c in state.deck_cards if c.rank is r and not c.is_stone()))
-            for r in ranks
-        ]
-        if sum(weights) > 0:
-            index, rng = rng.draw_weighted(stream_key("mail_rank", **context), weights)
-            rank = ranks[index]
-        else:
-            rank = Rank.ACE
-    if "to_do_list" in owned:
-        hands = [
-            HandType(store.planets[pid].hand)
-            for pid in store.planets
-            if planet_unlocked(state, store.planets[pid])
-        ]
-        index, rng = rng.draw_index(stream_key("to_do_list", **context), len(hands))
-        hand = hands[index]
-    return replace(state, rng=rng), rank, hand
-
-
-def start_round(state: RunState, store: ContentStore, kind: BlindKind) -> RunState:
-    """Shuffle the deck with this round's stream and deal a full hand."""
-    boss_id = state.ante_boss if kind is BlindKind.BOSS else None
-    # Chicot: every Boss Blind's effect is off, so the requirement and the boss rules are the
-    # standard ones (joker_mech_c.standard_boss_target). The blind keeps its id for the reward.
-    boss_off = boss_id is not None and _passive_mods(state, store).bosses_disabled
-    if boss_off and boss_id is not None:
-        target = int(
-            joker_mech_c.standard_boss_target(store, state.ante, state.stake, boss_id)
-            * state.rules.blind_size_mult
-        )
-    else:
-        target = int(
-            blinds.target_chips(store, state.ante, kind, state.stake, boss_id)
-            * state.rules.blind_size_mult
-        )
-    rule_boss = None if boss_off else boss_id
-    blind = blinds.BlindInfo(kind=kind, ante=state.ante, target_chips=target, boss_id=boss_id)
-    key = stream_key("shuffle", ante=state.ante, blind=_BLIND_INDEX[kind])
-    deck, rng = Deck(state.deck_cards).shuffled(state.rng, key)
-    state = replace(state, rng=rng)
-    state, juggle_hand_size = tags.round_start_hand_size(state, store)
-    passive = _passive_mods(state, store)
-    hand_size = (
-        state.rules.hand_size + juggle_hand_size + bosses.hand_size_delta(rule_boss)
-        + passive.hand_size
-    )
-    hand, deck = deck.draw(hand_size)
-    state, round_rank, round_hand = _round_choices(state, kind, store)
-    state, round_suit = _castle_suit(state, kind)
-    round_state = RoundState(
-        blind=blind,
-        deck=deck,
-        hand=hand,
-        discard_pile=(),
-        hands_left=state.rules.hands_per_round + passive.hands,
-        discards_left=state.rules.discards_per_round + passive.discards,
-        chips_scored=0,
-        hand_size=hand_size,
-        round_rank=round_rank,
-        round_hand=round_hand,
-        round_suit=round_suit,
-        boss_disabled=boss_off,
-    )
-    state = replace(
-        state,
-        phase=Phase.PLAYING,
-        round=round_state,
-        round_number=state.round_number + 1,
-    )
-    state = bosses.start_round(state, store)  # Needle, Water, Amber Acorn, Crimson Heart
-    if state.round is None:
-        raise RuntimeError("invariant: state.round is None")
-    dealt, state = bosses.deal(state, state.round.hand, first_hand=True, after_play=False)
-    if state.round is None:
-        raise RuntimeError("invariant: state.round is None")
-    state = replace(state, round=replace(state.round, hand=dealt))
-    return bosses.ensure_forced(state)  # Cerulean Bell's forced card, from the dealt hand
-
-
-def eval_rules_for(jokers: Sequence[JokerBase]) -> EvalRules:
-    """Start from default detection rules and let each joker modify them, in slot order."""
-    rules = EvalRules()
-    for joker in jokers:
-        rules = joker.modify_eval_rules(rules)
-    return rules
-
-
-# --- legal actions -------------------------------------------------------------------------
-
-
-def legal_actions(state: RunState, store: ContentStore | None = None) -> tuple[Action, ...]:
-    """All complete actions in the current state. Used for action masking in RL.
-
-    `store` supplies content (which consumables exist, their targets). Omit it to use the
-    bundled content."""
-    if state.phase in _TERMINAL:
-        return ()
-    if store is None:
-        store = _default_store()
-    if state.pack is not None:  # the pack overlay hides everything else
-        return _pack_actions(state, store)
-    phase_actions: tuple[Action, ...]
-    if state.phase is Phase.BLIND_SELECT:
-        phase_actions = _blind_select_actions(state)
-    elif state.phase is Phase.PLAYING:
-        phase_actions = _playing_actions(state, store)
-    else:  # Phase.SHOP
-        phase_actions = _shop_actions(state, store)
-    return phase_actions + _reorder_actions(state)
-
-
-def _consumable_actions(state: RunState, store: ContentStore) -> tuple[Action, ...]:
-    """UseConsumable for every usable consumable, with each valid target selection."""
-    actions: list[Action] = []
-    hand_size = len(state.round.hand) if state.round is not None else 0
-    for slot, item in enumerate(state.consumables):
-        for targets in consumables.target_options(state, store, item, hand_size):
-            actions.append(UseConsumable(slot, targets))
-    return tuple(actions)
-
-
-def _blind_select_actions(state: RunState) -> tuple[Action, ...]:
-    actions: list[Action] = [SelectBlind(skip=False)]
-    if state.next_blind is not BlindKind.BOSS:  # the boss is never skipped
-        actions.append(SelectBlind(skip=True))
-    if blinds.can_reroll_boss(state):
-        actions.append(RerollBoss())
-    return tuple(actions)
-
-
-def _playing_actions(state: RunState, store: ContentStore) -> tuple[Action, ...]:
-    if state.round is None:
-        return ()
-    r = state.round
-    sizes = tuple(range(1, min(MAX_SELECTION, len(r.hand)) + 1))
-    selections = [sel for size in sizes for sel in combinations(range(len(r.hand)), size)]
-    forced = bosses.forced_index(state)  # Cerulean Bell: every play and discard holds this card
-    if forced is not None:
-        selections = [sel for sel in selections if forced in sel]
-    actions: list[Action] = []
-    if r.hands_left > 0:
-        actions.extend(PlayCards(sel) for sel in selections)  # void plays score 0 (bosses)
-    if r.discards_left > 0:
-        actions.extend(Discard(sel) for sel in selections)
-    if bosses.boss_id(state) == "verdant_leaf" and not r.verdant_cleared:
-        # Verdant Leaf: selling a Joker in the blind lifts the debuff (the only sale allowed here)
-        actions.extend(
-            SellJoker(slot)
-            for slot, joker in enumerate(state.jokers)
-            if "eternal" not in joker.stickers
-        )
-    elif r.blind.boss_id is not None and not r.boss_disabled:
-        # Luchador: selling it in a boss blind disables that boss (joker_mech_c.after_sale).
-        actions.extend(
-            SellJoker(slot)
-            for slot, joker in enumerate(state.jokers)
-            if joker.id == "luchador" and "eternal" not in joker.stickers
-        )
-    actions.extend(_consumable_actions(state, store))
-    return tuple(actions)
-
-
-def _shop_actions(state: RunState, store: ContentStore) -> tuple[Action, ...]:
-    actions: list[Action] = [LeaveShop()]
-    shop_state = state.shop
-    if shop_state is not None:
-        for slot, offer in enumerate(shop_state.offers):
-            if offer is None:
-                continue
-            if offer.kind == "pack":
-                if shop.can_pay(state, shop.offer_price(state, offer, store), store):
-                    actions.append(OpenPack(slot))
-            elif shop.can_buy(state, offer, store):
-                actions.append(BuyOffer(slot))
-        if shop.can_pay(state, shop_state.reroll_cost, store):
-            actions.append(Reroll())
-    actions.extend(
-        SellJoker(slot)
-        for slot, joker in enumerate(state.jokers)
-        if "eternal" not in joker.stickers
-    )
-    actions.extend(SellConsumable(slot) for slot in range(len(state.consumables)))
-    # The shop has no hand, so only consumables with no hand targets (planets, The Hermit...)
-    # are usable here.
-    actions.extend(_consumable_actions(state, store))
-    return tuple(actions)
-
-
-def _pack_actions(state: RunState, store: ContentStore) -> tuple[Action, ...]:
-    pack = state.pack
-    if pack is None:
-        raise RuntimeError("invariant: pack is None")
-    actions: list[Action] = []
-    for choice_index, choice in enumerate(pack.choices):
-        if choice.kind in ("tarot", "spectral"):
-            hand_size = len(state.round.hand) if state.round is not None else 0
-            options = consumables.target_options(state, store, choice.item_id, hand_size)
-            actions.extend(PickPackItem(choice_index, targets) for targets in options)
-        elif packs.can_pick(state, choice):
-            actions.append(PickPackItem(choice_index))
-    actions.append(SkipPack())
-    return tuple(actions)
-
-
-def _reorder_actions(state: RunState) -> tuple[Action, ...]:
-    actions: list[Action] = [
-        MoveJoker(src, dst)
-        for src in range(len(state.jokers))
-        for dst in range(len(state.jokers))
-        if src != dst
-    ]
-    actions.extend(
-        MoveConsumable(src, dst)
-        for src in range(len(state.consumables))
-        for dst in range(len(state.consumables))
-        if src != dst
-    )
-    return tuple(actions)
 
 
 # --- stepping ------------------------------------------------------------------------------
@@ -440,200 +149,6 @@ def step(state: RunState, store: ContentStore, action: Action) -> StepResult:
     handler = _HANDLERS[type(action)]
     return _settle(handler(state, store, action), store)
 
-
-def _joker_ctx(
-    state: RunState,
-    store: ContentStore,
-    *,
-    hand_type: HandType | None = None,
-    contained: frozenset[HandType] = frozenset(),
-    is_final_hand: bool = False,
-    hands_left: int | None = None,
-    boss_triggered: bool = False,
-) -> JokerContext:
-    """The snapshot the joker hooks read. Outside a round the round fields are zero. For a
-    played hand, pass its type, the types its cards contain, and whether it is the round's last
-    hand. Run hand counts are read as they stand; _play adds the hand being scored."""
-    r = state.round
-    passive = _passive_mods(state, store)
-    counts = dict(state.hand_play_counts)
-    return JokerContext(
-        hands_left=(r.hands_left if r is not None else 0) if hands_left is None else hands_left,
-        discards_left=r.discards_left if r is not None else 0,
-        ante=state.ante,
-        joker_count=len(state.jokers),
-        hand_type=hand_type,
-        contained=contained,
-        is_final_hand=is_final_hand,
-        hands_played_run=state.hands_played,
-        hand_counts=counts,
-        round_hand_types=frozenset(r.hand_types) if r is not None else frozenset(),
-        pareidolia=passive.pareidolia,
-        splash=passive.splash,
-        smeared=passive.smeared,
-        empty_slots=max(0, joker_slots_total(state.rules.joker_slots, state.jokers)
-                        - len(state.jokers)),
-        is_boss=r is not None and r.blind.kind is BlindKind.BOSS,
-        money=state.money,
-        jokers=state.jokers,
-        sell_values=shop.sell_values(state, store),
-        full_deck=state.deck_cards,
-        deck_remaining=len(r.deck) if r is not None else 0,
-        hand_size=r.hand_size if r is not None else 0,
-        blinds_skipped=state.skipped_blinds,
-        discards_used=r.discards_used if r is not None else 0,
-        round_rank=r.round_rank if r is not None else None,
-        round_hand=r.round_hand if r is not None else None,
-        round_suit=r.round_suit if r is not None else None,
-        boss_triggered=boss_triggered,
-        odds_doubled=passive.odds_doubled,
-        # Baseball Card (rarity of each owned joker), Perkeo (held consumables), Satellite.
-        owned_rarities=tuple(store.jokers[j.id].rarity or "" for j in state.jokers),
-        consumables=state.consumables,
-        planets_used=len(state.planets_used),
-    )
-
-
-def _rolled(state: RunState, ctx: JokerContext) -> tuple[RunState, JokerContext]:
-    """Start a group of joker hooks: draw its roll seed from the effect stream, and thread the
-    stream's new state back into the run. Every hook group calls this once (joker_chance.py)."""
-    seed, rng = joker_chance.next_seed(state.rng, state.ante)
-    return replace(state, rng=rng), replace(ctx, roll_seed=seed)
-
-
-def _passive_mods(state: RunState, store: ContentStore) -> PassiveMods:
-    """Standing modifiers from the owned, live jokers. Debuffed jokers do nothing."""
-    ctx = _joker_ctx_static(state, store)
-    return passive_total(active_jokers(bind_jokers(state.jokers, store), store), ctx)
-
-
-def _joker_ctx_static(state: RunState, store: ContentStore) -> JokerContext:
-    """A context for passive reads, with no hand and no round."""
-    return JokerContext(
-        hands_left=0,
-        discards_left=0,
-        ante=state.ante,
-        joker_count=len(state.jokers),
-        empty_slots=max(0, joker_slots_total(state.rules.joker_slots, state.jokers)
-                        - len(state.jokers)),
-        jokers=state.jokers,
-        sell_values=shop.sell_values(state, store),
-        full_deck=state.deck_cards,
-        money=state.money,
-    )
-
-
-def _without_card(cards: tuple[Card, ...], card: Card) -> tuple[Card, ...]:
-    """The cards with the first copy of `card` removed. Round-only flags (debuffed, face down)
-    are ignored, since the deck holds the plain card."""
-    target = replace(card, debuffed=False, face_down=False)
-    for index, existing in enumerate(cards):
-        if replace(existing, debuffed=False, face_down=False) == target:
-            return cards[:index] + cards[index + 1 :]
-    return cards
-
-
-def apply_fire(state: RunState, store: ContentStore, result: FireResult) -> RunState:
-    """Apply a hook run's world changes: its money, the surviving jokers, created jokers and
-    consumables (each only if there is room), cards added to or removed from the deck, and hand
-    level-ups. A created joker or consumable is dropped when its slots are full."""
-    for hand_type in result.upgraded_hands:
-        state = shift_hand_level(state, store, hand_type, 1)
-    jokers = list(result.jokers)
-    for joker_id in result.created_jokers:
-        if len(jokers) < joker_slots_total(state.rules.joker_slots, jokers):
-            jokers.append(make_joker(joker_id))
-    consumables = list(state.consumables)
-    random_tarots = 0  # created after the rest, by the engine's own draw (RANDOM_TAROT)
-    for item in result.created_consumables:
-        if item == RANDOM_TAROT:
-            random_tarots += 1
-        elif len(consumables) < state.rules.consumable_slots:
-            consumables.append(item)
-    consumables.extend(result.negative_consumables)  # Perkeo: a Negative copy takes no slot
-    # Gift Card: every consumable gains the sell dollars (missing entries count as 0).
-    sell_bonus = state.consumable_sell_bonus
-    if result.sell_all:
-        padded = consumable_bonuses(state) + (0,) * (len(consumables) - len(state.consumables))
-        sell_bonus = tuple(extra + result.sell_all for extra in padded)
-    deck_cards = state.deck_cards + result.added_cards
-    round_state = state.round
-    if round_state is not None and result.added_cards:
-        # Added cards go on top of the draw pile, so a draw after this step (DNA) takes them.
-        round_state = replace(
-            round_state, deck=Deck(tuple(result.added_cards) + round_state.deck.cards)
-        )
-    if result.added_to_hand:  # Certificate: in the hand and in the run's deck, not the draw pile
-        deck_cards = deck_cards + result.added_to_hand
-        if round_state is not None:
-            round_state = replace(round_state, hand=round_state.hand + result.added_to_hand)
-    destroyed: list[Card] = []  # each card object once, even if two jokers destroy it
-    for card in result.destroyed_cards:
-        if not any(card is seen for seen in destroyed):
-            destroyed.append(card)
-    for card in destroyed:
-        deck_cards = _without_card(deck_cards, card)
-        if round_state is not None:
-            round_state = replace(
-                round_state, discard_pile=_without_card(round_state.discard_pile, card)
-            )
-    if round_state is not None and result.hands_added:  # Burglar
-        round_state = replace(round_state, hands_left=round_state.hands_left + result.hands_added)
-    if round_state is not None and result.discards_lost:  # Burglar
-        round_state = replace(round_state, discards_left=0)
-    out = replace(
-        state,
-        money=state.money + result.money,
-        jokers=tuple(jokers),
-        consumables=tuple(consumables),
-        consumable_sell_bonus=sell_bonus,
-        deck_cards=deck_cards,
-        round=round_state,
-    )
-    for _ in range(random_tarots):  # each only if a slot is free; draws from the run's stream
-        out = create_random_tarot(out, store)
-    if result.added_cards:  # a deck-growth event for listeners (Hologram)
-        grew = _joker_ctx(out, store)
-        count = len(result.added_cards)
-        out = apply_fire(
-            out, store, fire(out.jokers, store, lambda joker: joker.on_cards_added(grew, count))
-        )
-    if destroyed:  # Canio and other listeners for destroyed face cards
-        out = _fire_destroyed(out, store, tuple(destroyed))
-    return out
-
-
-def _fire_destroyed(state: RunState, store: ContentStore, cards: tuple[Card, ...]) -> RunState:
-    """Tell the owned jokers that these playing cards were destroyed, one card at a time
-    (Canio gains for each destroyed face card). Callers pass the cards already removed."""
-    ctx = _joker_ctx(state, store)
-    for card in cards:
-
-        def hook(joker: JokerBase, card: Card = card) -> Effect | None:
-            return joker.on_card_destroyed(ctx, card)
-
-        state = apply_fire(state, store, fire(state.jokers, store, hook))
-    return state
-
-
-def fire_event(
-    state: RunState,
-    store: ContentStore,
-    hook: Callable[[JokerBase, JokerContext], Effect | None],
-) -> RunState:
-    """Run one event hook over the owned jokers and apply the result. Used for consumable use,
-    pack skips, rerolls, sales and boss defeats. A joker's money is paid at once."""
-    state, ctx = _rolled(state, _joker_ctx(state, store))
-    result = fire(state.jokers, store, lambda joker: hook(joker, ctx))
-    return apply_fire(state, store, result)
-
-
-def _joker_round_end(
-    state: RunState, store: ContentStore
-) -> tuple[RunState, list[tuple[str, int]]]:
-    state, ctx = _rolled(state, _joker_ctx(state, store))
-    result = fire(state.jokers, store, lambda joker: joker.on_round_end(ctx))
-    return apply_fire(state, store, result), list(result.entries)
 
 
 # Round-end economy, run in order when a blind is won. Before the cash out, in _settle: Rental
@@ -829,6 +344,7 @@ def _play(state: RunState, store: ContentStore, action: PlayCards) -> StepResult
             new_state,
             round=replace(new_state.round, discard_pile=new_state.round.discard_pile + gone),
         )
+        new_state = purple_seal_tarots(new_state, store, gone)
         # Hook discards count as discarded cards for jokers (Ramen), in one discard action.
         new_state, hook_ctx = _rolled(new_state, _joker_ctx(new_state, store))
         hook_ctx = replace(hook_ctx, forced_discard=True)
@@ -920,6 +436,7 @@ def _discard(state: RunState, store: ContentStore, action: Discard) -> StepResul
         replace(state, round=new_round), remaining, len(discarded), after_play=False
     )
     new_state = bosses.ensure_forced(new_state)  # Cerulean Bell: new forced card if it was thrown
+    new_state = purple_seal_tarots(new_state, store, discarded)
     new_state, ctx = _rolled(new_state, _joker_ctx(new_state, store))
     result = fire(new_state.jokers, store, lambda joker: joker.on_discard(ctx, list(discarded)))
     new_state = apply_fire(new_state, store, result)
@@ -1059,7 +576,10 @@ def _without(hand: tuple[Card, ...], indices: Sequence[int]) -> tuple[Card, ...]
     return tuple(card for i, card in enumerate(hand) if i not in drop)
 
 
-def _move[T](items: tuple[T, ...], src: int, dst: int) -> tuple[T, ...]:
+T = TypeVar("T")
+
+
+def _move(items: tuple[T, ...], src: int, dst: int) -> tuple[T, ...]:
     """Remove the item at `src`, then insert it at `dst` in the shortened list."""
     kept = list(items)
     item = kept.pop(src)

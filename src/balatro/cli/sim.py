@@ -1,4 +1,5 @@
 """Batch simulation of seeded runs with the simple policies (`balatro sim`)."""
+from __future__ import annotations
 
 import json
 from typing import Any

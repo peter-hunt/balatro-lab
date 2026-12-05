@@ -11,6 +11,7 @@ Template files must use only the tokens listed for them in TOKENS below. Tests c
 
 A line that starts with # is a comment for whoever edits the file. It is never printed.
 """
+from __future__ import annotations
 
 import re
 from collections.abc import Mapping

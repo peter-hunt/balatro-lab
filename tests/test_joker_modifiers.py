@@ -1,4 +1,5 @@
 """Edition and sticker tracking on jokers: the per-copy data and the rules that check it."""
+from __future__ import annotations
 
 import pytest
 

@@ -1,4 +1,5 @@
 """Shop generation, prices, rerolls, buying, selling, and booster packs (docs/shop.md)."""
+from __future__ import annotations
 
 from dataclasses import replace
 

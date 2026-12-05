@@ -1,5 +1,6 @@
 """Flat bonus jokers (M4 family 1) and the passive rule jokers: hand size, discards, rerolls,
 Pareidolia, Splash, and the detection rules Four Fingers, Shortcut and Smeared Joker."""
+from __future__ import annotations
 
 import pytest
 

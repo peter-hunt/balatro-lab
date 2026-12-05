@@ -1,4 +1,5 @@
 """`new <seed> [deck] [stake]`: names in any order, prefixes, and stake-gated sticker sets."""
+from __future__ import annotations
 
 import pytest
 

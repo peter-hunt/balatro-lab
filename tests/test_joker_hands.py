@@ -3,6 +3,7 @@ jokers that read the run's hand counts, the round's hand types, and the scoring 
 
 Expectations are relative to a plain run of the same cards (no jokers), because the cards'
 own chips are part of every score."""
+from __future__ import annotations
 
 from balatro.content.loader import load_content
 from balatro.engine import eval_rules_for, initial_hand_levels

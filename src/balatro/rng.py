@@ -9,12 +9,16 @@
 
 Portable by construction: integer arithmetic and blake2b only. No hash(), no random.Random.
 """
+from __future__ import annotations
 
 import hashlib
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from typing import TypeVar
 
 _MASK = (1 << 64) - 1
+
+T = TypeVar("T")
 
 
 def _splitmix64(x: int) -> int:
@@ -96,7 +100,7 @@ class RngState:
         last = max(i for i, w in enumerate(weights) if w > 0)  # guards float rounding at the end
         return last, state
 
-    def shuffle[T](self, key: str, items: tuple[T, ...]) -> tuple[tuple[T, ...], RngState]:
+    def shuffle(self, key: str, items: tuple[T, ...]) -> tuple[tuple[T, ...], RngState]:
         """Fisher-Yates shuffle driven by the stream `key`. Returns the new tuple and state."""
         work = list(items)
         state = self

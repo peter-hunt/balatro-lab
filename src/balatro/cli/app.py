@@ -1,4 +1,5 @@
 """Front ends: the REPL, replay, validate-content and the argparse entry point."""
+from __future__ import annotations
 
 import argparse
 import difflib

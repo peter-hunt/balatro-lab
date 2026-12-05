@@ -1,4 +1,5 @@
 """Rules confirmed in docs/mechanism_questions.md and recorded in design.md section 13."""
+from __future__ import annotations
 
 from typing import ClassVar
 

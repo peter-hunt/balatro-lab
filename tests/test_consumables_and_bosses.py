@@ -1,5 +1,6 @@
 """Tarot, spectral and boss rules (M1 and M2 in docs/roadmap.md). Each test builds a small state
 by hand, so the expected cards are fixed rather than drawn from a seed."""
+from __future__ import annotations
 
 from dataclasses import replace
 

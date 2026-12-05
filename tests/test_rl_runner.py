@@ -1,4 +1,5 @@
 """Multi-ante runs: the stop rule, determinism, and the per-ante stats."""
+from __future__ import annotations
 
 from balatro.cli import main
 from balatro.content.loader import load_content

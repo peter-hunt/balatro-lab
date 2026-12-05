@@ -2,6 +2,7 @@
 
 Unit tests call the hooks with a JokerContext. Integration tests go through score_hand, fire,
 the round-end stage (engine._joker_round_end), and step (discards, plays, blind select)."""
+from __future__ import annotations
 
 from dataclasses import replace
 
@@ -130,6 +131,13 @@ def test_trading_card_destroys_a_lone_first_discard() -> None:
 def test_trading_card_needs_first_discard_and_one_card() -> None:
     assert TradingCard().on_discard(ctx(discards_used=2), cards("2C")) is None
     assert TradingCard().on_discard(ctx(discards_used=1), cards("2C", "3C")) is None
+
+
+def test_trading_card_triggers_on_every_hook_discard_of_one_card() -> None:
+    """The Hook's discard does not use a discard, so it triggers every time (wiki: Trading_Card)."""
+    forced = ctx(discards_used=0, forced_discard=True)
+    assert TradingCard().on_discard(forced, cards("2C")) is not None
+    assert TradingCard().on_discard(forced, cards("2C", "3C")) is None
 
 
 def test_burnt_joker_upgrades_first_discards_hand_type() -> None:

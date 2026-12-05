@@ -9,6 +9,7 @@ Rocket's counter are per-run state on the instance (see jokers.JokerInstance).
 Not here: Business Card (its 1 in 2 chance waits for the chance helper in joker_chance.py),
 To the Moon's interest (paid in economy.interest, which counts owned To the Moon jokers).
 """
+from __future__ import annotations
 
 from typing import ClassVar
 
@@ -46,9 +47,10 @@ class TradingCard(JokerBase):
     PAYOUT: ClassVar[int] = 3
 
     def on_discard(self, ctx: JokerContext, discarded: list[Card]) -> Effect | None:
-        # The first discard action of the blind, and only one card (wiki, Q30). The Hook's forced
-        # discards are not the player's discards, so they never trigger it (wiki: Trading Card).
-        if ctx.forced_discard or ctx.discards_used != 1 or len(discarded) != 1:
+        # Only one card is discarded. A player's discard must be the round's first; The Hook's
+        # forced discard does not use a discard, so it triggers every time it throws one card
+        # (wiki: Trading_Card, "Blinds").
+        if len(discarded) != 1 or (not ctx.forced_discard and ctx.discards_used != 1):
             return None
         return Effect(money=self.PAYOUT, destroy_cards=tuple(discarded))
 

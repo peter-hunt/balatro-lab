@@ -4,6 +4,7 @@ Rental      lose money_per_round dollars each round, charged before round payout
 Perishable  count one more round. Debuffing happens in jokers.is_debuffed.
 Eternal     has no round-end effect. shop.sell_joker and the legal sell list refuse it.
 """
+from __future__ import annotations
 
 from dataclasses import replace
 

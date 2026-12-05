@@ -1,4 +1,5 @@
 """Run state. Immutable; every engine step returns a new RunState."""
+from __future__ import annotations
 
 from dataclasses import dataclass, field
 

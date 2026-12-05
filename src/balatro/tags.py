@@ -16,6 +16,7 @@ A held tag whose shop part cannot apply yet stays held (a joker tag waits until 
 eligible joker). Gain_tag is the one entry point for a tag: a skip, a Double Tag copy, and the
 Diet Cola and Anaglyph effects (when written) all use it.
 """
+from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import replace

@@ -1,4 +1,5 @@
 """Display markup: explicit <key>...</key> colors from data/colors.yaml, nothing automatic."""
+from __future__ import annotations
 
 from balatro.content.loader import load_content
 from balatro.display import markup_problems, palette, style

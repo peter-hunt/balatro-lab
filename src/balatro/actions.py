@@ -9,6 +9,7 @@ Conventions:
   legal_actions() is exactly the set of complete decisions.
 - Selections are canonical: sorted, unique, length within the rule's bounds.
 """
+from __future__ import annotations
 
 from dataclasses import dataclass
 

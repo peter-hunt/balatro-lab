@@ -37,6 +37,7 @@ history, and the seed. Command handlers return dicts with a "type" key (CLIEngin
 Colors are explicit <key>...</key> markup (balatro/display.py, palette in data/colors.yaml).
 The REPL colors only on a terminal without NO_COLOR; replay and tests always get plain text.
 """
+from __future__ import annotations
 
 from balatro.cli.app import build_engine, main
 from balatro.cli.commands import _card_text

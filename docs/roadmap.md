@@ -1,6 +1,8 @@
 # Roadmap: what is only outlined, and the order to build it
 
-Status as of 2026-12-04, from reading the code, the content validator (`balatro validate-content`: 86 warnings, all for effect keys with no code), and the design docs. The test suite passes. This file is the single plan of record for unbuilt features. Design rules stay in [design.md](design.md), mechanism rulings in [mechanism_questions.md](mechanism_questions.md), and shop, tag, boss and voucher detail in their own docs.
+Status as of 2026-12-05, from the code and the checks: `make check` passes (ruff, mypy strict, pytest) and `balatro validate-content` reports 0 warnings. All 150 jokers, 22 tarots, 18 spectrals, 24 tags and every boss blind have code.
+
+**Scope (decided 2026-12-05): the Balatro simulator comes first.** The ML side (RL environment, codec, encoder, `sim` policies, Gymnasium or numpy) is deferred. It is kept working as it is, not extended. Milestone M8 below is therefore parked. See [design.md](design.md) section 0. This file is the single plan of record for unbuilt features. Design rules stay in [design.md](design.md), mechanism rulings in [mechanism_questions.md](mechanism_questions.md), and shop, tag, boss and voucher detail in their own docs.
 
 ## 1. What is built, and what is only outlined
 
@@ -12,17 +14,15 @@ Status as of 2026-12-04, from reading the code, the content validator (`balatro 
 | Shop | Slots, rerolls, buy and sell, prices, discounts | Editions in shop offers, Overstock Plus refill, Illusion seals, playing-card offers |
 | Packs | Open, pick planets, jokers, tarots, spectrals and playing cards (with hand targets during a blind), skip, mega packs | Odds inside Arcana, Celestial and Spectral pools are uniform (Q26, Q30); hand-card picks in the shop (the shop has no hand) |
 | Consumables | Planets, planet unlock gate, all 22 tarots and all 18 spectrals (IMPLEMENTED_TAROTS and IMPLEMENTED_SPECTRALS), `UseConsumable` with hand targets, targeted pack picks | Odds of The Soul and Black Hole (Q26, Q28) |
-| Jokers | All 150 have a class (`JOKER_CLASSES`), and every `jokers.yaml` entry is `implemented` | Known partial behaviour only: see M4 notes |
+| Jokers | All 150 have a class (`JOKER_CLASSES`), and every `jokers.yaml` entry is `implemented` | Known partial behaviour only: the divergence table in [mechanism_questions.md](mechanism_questions.md) |
 | Tags | All 24 apply (`tags.IMPLEMENTED_EFFECTS`) | None |
 | Vouchers | All non-upgraded vouchers, Director's Cut and Retcon boss rerolls, shop discounts and weights, Illusion and Magic Trick in the shop | Upgraded vouchers (refused: no unlock tracking); Illusion seals (Q33); Petroglyph (refused, unlock) |
 | Decks | Rule changes, Abandoned, Checkered, Erratic, Plasma, Green, Ghost (spectrals and starting Hex), Anaglyph | Challenge decks are out of scope |
 | Stakes | Red, Blue, Green, Purple effects; sticker rules | Black, Orange and Gold stake shop stickers are in `stickers.py` but should be checked end to end |
-| Simulation and RL | `sim` with `first`, `random` and `greedy` policies; multi-ante stats; RL env, codec and encoder | Gymnasium is not a dependency; learned baselines; run save and resume; faster policy scoring |
+| Simulation and RL | `sim` with `first`, `random` and `greedy` policies; multi-ante stats; RL env, codec and encoder | **Deferred (scope).** Run save and resume is a simulator feature and stays open |
+| Seals | Gold and Red seals, Purple seal (a Tarot for each sealed card discarded, 2026-12-05) | **Blue seal has no code** (D1 in [mechanism_questions.md](mechanism_questions.md)) |
 
-Two cleanups:
-
-- **Warning noise.** Fixed: the 12 `planet.level_up` warnings are gone. `consumables.IMPLEMENTED_PLANET_EFFECTS` lists the key, and the loader counts it as implemented.
-- **Stale docs.** Fixed in M0 (docs pass, 2026-12-04): the README status and roadmap step 4, `shop.md`, and `design.md`. Director's Cut and Retcon do work; they were listed as no-effect in error.
+Two cleanups, both done: the `planet.level_up` warnings are gone (the validator is at 0), and the docs were brought in line with the code on 2026-12-05. [mechanism_questions.md](mechanism_questions.md) was rewritten to hold only wiki divergences and rulings where the wiki is silent, because the old version restated wiki rules and went stale.
 
 ## 2. Order to implement
 
@@ -80,7 +80,7 @@ Two M3 items are also in place from earlier work: the stage order in design.md s
 
 ### M4. Joker families, in this order
 
-**Status (2026-12-06): mostly done.** 140 of 150 jokers are implemented (`impl` and `status` synced from the registry). Families are in `joker_families.py` (1 to 4 and the passive rules), `joker_rounds.py` (5 and 6), `joker_state.py` (7 to 9 and 11, part), and `joker_chance.py` (10 and card changes). Not implemented: Diet Cola (needs the tag work, now done, so it can be added next), Luchador (needs boss disabling), Yorick, Cartomancer, Canio, Chicot, Satellite, Astronomer, Perkeo, Baseball Card. Known partial: Gift Card does not reach consumables; Seltzer leaves at the first round end after its 10th hand; Lucky Cat has no Lucky rolls to call it; Glass Card breaking is not in the engine; Vampire does not strip enhancements; Credit Card's debt floor and Showman's duplicate rule are passive flags that the shop must read. Open rulings are in `mechanism_questions.md` (Q6 to Q59).
+**Status (2026-12-05): done.** All 150 jokers are implemented. Families are in `joker_families.py` (1 to 4 and the passive rules), `joker_rounds.py` (5 and 6), `joker_state.py` (7 and 8), `joker_destruction.py` (9), `joker_chance.py` (10 and card changes) and `joker_mech_c.py` (Diet Cola, Luchador, Chicot, Yorick, Canio, Cartomancer, Satellite, Astronomer, Perkeo, Baseball Card). Known gaps are the divergence table (D2, D3, D6, D8, D10, D11) and the passive flags that the shop must still read (Credit Card's floor, Showman's duplicate rule; Q59).
 
 Each family is a category class plus YAML parameters (design.md section 9, "categories with parameters"). Value is per family, not per joker.
 
@@ -98,7 +98,7 @@ Each family is a category class plus YAML parameters (design.md section 9, "cate
 
 Exit per family: every listed joker has `impl` set and `status: implemented`, and the loader warning count falls.
 
-Joker rulings still open that block specific families: mechanism questions 1 to 6 are answered in design.md section 13; still open are 7 to 16 and 19 to 22 in `mechanism_questions.md`. Settle the ones a family needs before its step.
+Joker rulings are in design.md section 13; the engine's choices where the wiki is silent, and the divergences, are in `mechanism_questions.md`.
 
 ### M5. Shop and pack completeness
 
@@ -122,14 +122,16 @@ Tags depend on M4 (free jokers and editions need joker classes to exist) and M5 
 
 ### M7. Vouchers and decks
 
-**Status (2026-12-06): done with gaps** (`tests/test_vouchers_m7.py`). Implemented: Seed Money, Money Tree, Telescope, Observatory, Omen Globe, Hone, Glow Up, Hieroglyph; the Ghost and Anaglyph decks; stakes Black, Orange and Gold checked in the shop. Not done: Illusion, Magic Trick, Liquidation's sell cut, Blank (placeholder), Ghost's starting Hex, and stake unlocks (Q29). Petroglyph is refused at purchase because unlocks are not tracked.
+**Status (2026-12-05): done with gaps** (`tests/test_vouchers_m7.py`, `tests/test_mech_vouchers_bosses.py`). Implemented: Seed Money, Money Tree, Telescope, Observatory, Omen Globe, Hone, Glow Up, Hieroglyph, Illusion, Magic Trick, Liquidation, Blank; the Ghost (with its starting Hex) and Anaglyph decks; stakes Black, Orange and Gold checked in the shop. Not done: stake and voucher unlock tracking (Q29, Q34, Q65), so Petroglyph and the other upgraded vouchers are refused at purchase; Hieroglyph stops at ante 1 (D7).
 
 1. Vouchers with ongoing effects: Seed Money and Money Tree (interest cap $10 and $20), Telescope and Observatory (planet picks), Omen Globe, Hone and Glow Up (edition odds), Hieroglyph and Petroglyph (ante and rounds), Illusion.
 2. Ghost deck: spectrals in the shop.
 3. Anaglyph deck: double tags after M6.
 4. Verify Black, Orange and Gold stake stickers end to end in the shop.
 
-### M8. Simulation and RL environment
+### M8. Simulation and RL environment (deferred)
+
+**Parked by the 2026-12-05 scope decision: simulator first.** Do not extend this. The notes below record what exists.
 
 **Status (2026-12-06): steps 1 to 3 done, step 4 partly done.** `sim --policy greedy` and `--json` exist, with multi-ante stats. Greedy over 100 seeds: no wins, mean ante 1.56, max 4; it ignores jokers, so these are not strategy results. The RL env (`src/balatro/rl/env.py`) has a 105-float encoder and a codec of 2545 indices for hands up to 8 cards. Gymnasium and numpy are not installed; the env subclasses Gymnasium's base class only when importable. The learned policy is not built (no ML dependency). Tests: `tests/test_rl_*.py`.
 
@@ -142,23 +144,25 @@ Start only once the one-ante engine is faithful (after M2). Earlier results are 
 
 ### Ongoing
 
-- Mechanism questions move from `mechanism_questions.md` into `design.md` section 13 as they are answered, so there is one source for each ruling.
+- Rulings the owner makes move into `design.md` section 13, so there is one source for each. `mechanism_questions.md` keeps only divergences from the wiki and rulings where the wiki is silent. Before relying on a rule, read its wiki page.
+- Fix the divergence table (D1 to D12), starting with D1 (Blue Seal, which has no code) and D3, D6, D8.
 - Content values stay checked against the wiki as each family lands (`wiki_review.md`).
 
-## 3. Suggested first sessions
+## 3. Suggested next sessions
 
-1. M0 (docs fix) and M1 step 1 to 3 (enumerate `UseConsumable`, first tarots). Small and immediately testable.
-2. M2 in its own session; it is independent of M1 beyond the `Card` debuff field.
-3. M3 after M1 and M2 land, since it changes the stage code they both touch.
+1. Blue Seal (D1): the one seal with no code. Small and testable.
+2. The divergence table in [mechanism_questions.md](mechanism_questions.md): D2 (Erosion's deck size), D3 (To Do List), D6 (Gift Card and consumables), D8 (Matador needs a scoring debuffed card), D10 (Diet Cola copies), then the rest.
+3. Pack pool odds for The Soul and Black Hole (D9), once the owner settles the other pool chances.
+4. Run save and resume.
 
-## 4. Open decisions to make before the milestone that needs them
+## 4. Open decisions
+
+Decided 2026-12-05: Purple seal gives one Tarot per sealed card discarded (was Q20); simulator before ML; Python 3.11 or newer.
 
 | Decision | Needed by |
 |---|---|
-| Purple seal: one Tarot per sealed card, or per action (mechanism Q20) | M1 |
-| Chances inside pack pools and consumables, including The Soul and Black Hole (Q26, Q28) | M1, M5 |
-| Shop edition odds (data is missing) | M5 |
-| Hiker and Midas Mask: a permanent card bonus field (Q15) | M4 family 11 |
-| Madness copied by Blueprint, Campfire and Chicot (Q6, Q12) | M4 families 7 and 8 |
-| Upgraded vouchers: fresh profile or flagged progress | M5 |
-| Stake sticker unlocks (Q29) | M7 |
+| Chances inside pack pools and consumables, including The Soul and Black Hole (Q26, Q28, D9) | pack work |
+| Shop edition odds in `shop.yaml` (the code rolls from the wiki odds in `modifiers.py`) | data tidy |
+| Upgraded vouchers and stake sticker unlocks: fresh profile or tracked progress (Q29, Q34) | unlocks |
+| Hieroglyph to ante 0 (D7), which needs blind targets for ante 0 | vouchers |
+| Run save and resume | simulator |

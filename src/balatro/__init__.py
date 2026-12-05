@@ -1,3 +1,4 @@
 """Balatro simulator. See README.md and docs/design.md."""
+from __future__ import annotations
 
 __version__ = "0.0.1"

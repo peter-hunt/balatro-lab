@@ -1,5 +1,6 @@
 """The scoring trace: one line per activation, labelled by card, retrigger, held card or joker,
 and Brainstorm's copy follows the joker order as it stands (moves are allowed between hands)."""
+from __future__ import annotations
 
 from dataclasses import replace
 

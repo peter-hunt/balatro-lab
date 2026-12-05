@@ -23,6 +23,7 @@ the sell values of owned jokers and consumables, since they are half the discoun
 Blank does nothing (it can be bought again and only unlocks Antimatter). Upgraded vouchers
 (Illusion, Liquidation, Petroglyph, ...) are refused here: unlock progress is not tracked.
 """
+from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import replace

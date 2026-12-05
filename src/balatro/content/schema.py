@@ -3,6 +3,7 @@
 Each record's `id` is its YAML mapping key, so YAML entries never repeat it.
 Field names must match the YAML keys exactly; unknown or missing keys are load errors.
 """
+from __future__ import annotations
 
 from dataclasses import dataclass, field
 

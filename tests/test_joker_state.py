@@ -1,11 +1,12 @@
 """Scaling-state jokers (roadmap M4 families 7 and 8): the hook rules, plus the engine paths the
 state depends on (blind select, round end, sale, the loss path for Mr. Bones)."""
+from __future__ import annotations
 
 from dataclasses import replace
 
 import pytest
 
-from balatro import joker_state
+from balatro import joker_destruction, joker_state
 from balatro.actions import SelectBlind
 from balatro.content.loader import load_content
 from balatro.engine import (
@@ -76,9 +77,9 @@ def test_each_joker_in_scope_is_registered_with_its_yaml_id(joker_id):
 def test_pools_hold_only_implemented_consumables_and_common_jokers():
     from balatro import consumables
 
-    for spectral in joker_state.SPECTRAL_POOL:
+    for spectral in joker_destruction.SPECTRAL_POOL:
         assert consumables.implemented(STORE, spectral), spectral
-    for common in joker_state.COMMON_JOKERS:
+    for common in joker_destruction.COMMON_JOKERS:
         assert STORE.jokers[common].rarity == "common", common
 
 

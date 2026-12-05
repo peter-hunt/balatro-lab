@@ -1,5 +1,6 @@
 """Sell prices with discounts, editions, Rental and legendary jokers; the universal `sell`
 command; `inspect` (detailed joker and deck); and the `score` preview."""
+from __future__ import annotations
 
 from dataclasses import replace
 

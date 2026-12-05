@@ -21,14 +21,20 @@ Decisions where the wiki is silent (noted here so they can be changed):
   - Converted and created cards carry no debuff; boss debuffs are applied on the next draw.
 
 Joker effects (Wheel of Fortune, Judgement, Wraith, Ankh, Hex, Ectoplasm, The Soul) act on
-the owned jokers. Their random picks draw from the run's stream, one draw per pick, with the keys
-listed in docs/mechanism_questions.md ("Wiki checked 2026-12-06 (mechanics pass, B)"). A consumable
-is an action, not a hook, so it draws directly (as the tarots do) rather than from a group seed.
+the owned jokers. Their random picks draw from the run's stream, one draw per pick, keyed by ante.
+A consumable is an action, not a hook, so it draws directly (as the tarots do) rather than from a
+group seed. The wiki names no stream, so the keys are the engine's choice:
+  wheel_hit (1 in 4, weights 3:1), wheel_joker (uniform over unedited jokers), wheel_edition
+  (Foil 50, Holographic 35, Polychrome 15), judgement_rarity (70 / 25 / 5), judgement_joker,
+  wraith_joker (Rare, then Common if every Rare is owned), soul_joker (Legendary), ankh_copy,
+  hex_recipient, ectoplasm_joker (uniform over unedited jokers).
 """
+from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import replace
 from itertools import combinations
+from typing import TypeVar
 
 from balatro.cards import Card
 from balatro.content.registry import ContentStore
@@ -292,6 +298,18 @@ def create_random_tarot(state: RunState, store: ContentStore) -> RunState:
     return replace(state, consumables=state.consumables + (ids[index],))
 
 
+def purple_seal_tarots(
+    state: RunState, store: ContentStore, discarded: tuple[Card, ...]
+) -> RunState:
+    """Purple Seal: one random Tarot for each discarded sealed card, while a slot is free.
+    Several sealed cards in one discard each give a Tarot (owner's ruling, 2026-12-05; the
+    wiki page is silent). Also used for The Hook's forced discards (wiki: The_Hook)."""
+    for card in discarded:
+        if card.seal == "purple":
+            state = create_random_tarot(state, store)
+    return state
+
+
 def _create_planets(state: RunState, store: ContentStore) -> RunState:
     ids = sorted(p for p in store.planets if planet_unlocked(state, store.planets[p]))
     if not ids:
@@ -419,7 +437,10 @@ def _convert_hand(state: RunState, *, suit: Suit | None, rank: Rank | None) -> R
     return _set_hand(state, updates)
 
 
-def _random_suit_or_rank[T](
+T = TypeVar("T")
+
+
+def _random_suit_or_rank(
     state: RunState, store: ContentStore, key: str, options: tuple[T, ...]
 ) -> tuple[T, RunState]:
     index, state = _draw(state, stream_key(key, ante=state.ante), len(options))

@@ -14,6 +14,7 @@ Assumptions (also listed in docs/shop.md):
     to them, never seals (wiki: the seal bug in v1.0.1o). They are also drawn in Standard packs
     (packs.py). The Spectral weight applies only with the Ghost deck.
 """
+from __future__ import annotations
 
 import math
 from dataclasses import dataclass, replace

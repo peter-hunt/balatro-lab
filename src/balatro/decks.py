@@ -10,6 +10,7 @@ A deck changes four things, and each has its own function here:
 Deck effects that need a feature not built yet (Ghost's spectrals in the shop, Anaglyph's
 tags) are listed in data but not in IMPLEMENTED_EFFECTS. The loader warns about them.
 """
+from __future__ import annotations
 
 from dataclasses import replace
 

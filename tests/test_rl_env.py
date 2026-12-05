@@ -1,4 +1,5 @@
 """The RL environment: reset, step, the mask, and the optional gymnasium base."""
+from __future__ import annotations
 
 import importlib.util
 

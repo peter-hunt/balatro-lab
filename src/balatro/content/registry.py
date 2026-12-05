@@ -1,7 +1,9 @@
 """Id-keyed lookup for loaded content. The engine receives a ContentStore, never raw files."""
+from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
+from typing import Generic, TypeVar
 
 from balatro.content.schema import (
     AnteDef,
@@ -25,9 +27,11 @@ from balatro.content.schema import (
     VoucherDef,
 )
 
+T = TypeVar("T")
+
 
 @dataclass(slots=True)
-class Registry[T]:
+class Registry(Generic[T]):
     """Unique-id mapping for one category, e.g. all planets."""
 
     name: str

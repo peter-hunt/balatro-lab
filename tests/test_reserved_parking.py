@@ -1,4 +1,5 @@
 """Reserved Parking pays for each face card held when a hand is played, never at round end."""
+from __future__ import annotations
 
 from dataclasses import replace
 

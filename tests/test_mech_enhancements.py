@@ -2,6 +2,7 @@
 jokers that read them (Glass Joker, Lucky Cat), plus Seltzer's removal and Gift Card's consumable
 sell bonus. Engine paths go through `step`; chances are forced with monkeypatch on
 scoring._card_chance, except where the real seeded roll is the thing under test."""
+from __future__ import annotations
 
 from dataclasses import replace
 from dataclasses import replace as rep

@@ -1,6 +1,7 @@
 """Decks from data/decks.yaml: the starting rules, starting items, card composition, and the
 Plasma and Green effects. Numbers are the base game's: 4 hands, 3 discards, hand size 8,
 5 joker slots, 2 consumable slots, $4."""
+from __future__ import annotations
 
 from collections import Counter
 from dataclasses import replace

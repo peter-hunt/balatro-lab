@@ -1,5 +1,6 @@
 """Probability jokers (M4 family 10) and the random picks of joker_chance.py: the roll helpers,
 Oops! All 6s, seeded replay, and the chance jokers at the engine level."""
+from __future__ import annotations
 
 from dataclasses import replace
 

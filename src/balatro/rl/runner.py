@@ -6,6 +6,7 @@ that is played records its ante, kind, whether it was won, and its score ratio (
 over the target, at the end of the blind). Everything is deterministic for a given seed and
 policy: the policy's randomness is its own stream (policies.RandomPolicy).
 """
+from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
