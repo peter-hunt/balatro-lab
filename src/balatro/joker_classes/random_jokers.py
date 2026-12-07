@@ -72,7 +72,7 @@ def _extinct(joker: JokerBase, ctx: JokerContext, odds: int) -> Effect | None:
     if joker.is_copy:
         return None
     if hit(joker, ctx, "extinct", odds):
-        return Effect(destroy_self=True)
+        return Effect(destroy_self=True, extinct=True)
     return None
 
 
@@ -179,7 +179,7 @@ class SpaceJoker(JokerBase):
 @register_joker
 class BusinessCard(JokerBase):
     """Business Card: each played face card has a 1 in 2 chance to give $2 when scored.
-    (Its chance is here; the other money jokers are in joker_rounds.py.)"""
+    (Its chance is here; the other money jokers are in round_end_jokers.py.)"""
 
     id: ClassVar[str] = "business_card"
     ODDS: ClassVar[int] = 2  # "1 in 2 chance"

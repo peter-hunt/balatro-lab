@@ -1,4 +1,4 @@
-"""Probability jokers (M4 family 10) and the random picks of joker_chance.py: the roll helpers,
+"""Probability jokers (M4 family 10) and the random picks of random_jokers.py: the roll helpers,
 Oops! All 6s, seeded replay, and the chance jokers at the engine level."""
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from balatro.content.loader import load_content
 from balatro.engine import fire_event, new_run, step
 from balatro.enums import HandType, Rank, Suit
 from balatro.hands import EvalRules, evaluate
-from balatro.joker_chance import AncientJoker, TheIdol, hit, next_seed, roll
+from balatro.joker_classes.random_jokers import AncientJoker, TheIdol, hit, next_seed, roll
 from balatro.jokers import (
     RANDOM_TAROT,
     JokerContext,

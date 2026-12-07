@@ -11,7 +11,7 @@
 #              "$0" at Red Stake and above (no +). Empty when Defeated.
 #   [note]     the effect text of a Boss Blind. Empty for Small and Big Blinds, so that line is
 #              left out. Empty when Defeated.
-#   [skip]     what the Select blind offers. A Small or Big Blind: "or D6 Tag Skip Blind", naming the
+#   [skip]     what the Select blind offers. A Small or Big Blind: "Skip for: D6 Tag", naming the
 #              tag the skip gives. The Boss Blind: "Up the Ante" (gold), "Raise all Blinds" and
 #              "Refresh Blinds". Empty for any other blind.
 [name] ([state])

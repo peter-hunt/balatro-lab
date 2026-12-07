@@ -2,6 +2,8 @@
 # play, one row per payout, in the order they are paid (economy.py, engine.py).
 # Edit the words of each row. Keep the token in brackets, and keep the part before the colon:
 # that is the row's key and is not printed.
+# The rows are printed in the order they are listed here (screens.cash_out_order), whatever order
+# the game pays them in. A joker's row is last.
 # Rows whose amount is 0 are left out.
 # Gold cards are not here: they are settled when the winning hand is played, and printed above the
 # cash out (economy.py). Rental is charged there too (stickers.py), and its row is printed above
@@ -18,10 +20,10 @@
 #   investment    [times]  " x2" when more than one Investment Tag pays, otherwise empty
 #   rental        [name]   the joker with the Rental sticker, printed above the cash out: "Egg"
 #   joker         [name]   the joker that paid money at round end: "Golden Joker"
-header: Cash out: [total]
-blind_reward: [name] reward
-hands: [count] Remaining hands ($1 each)
-discards: Unused discards ([count])
+header: <heading>Cash Out</heading> [total]
+blind_reward: [name] Reward
+hands: [count] Remaining Hands ($1 each)
+discards: Unused Discards ([count])
 interest: Interest (on [held])
 investment: Investment Tag[times]
 rental: Rental: [name]

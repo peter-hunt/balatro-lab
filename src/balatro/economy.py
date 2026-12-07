@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from balatro import screens, vouchers
+from balatro import screens, unlocks, vouchers
 from balatro.content.registry import ContentStore
 from balatro.enums import BlindKind
 from balatro.jokers import is_debuffed
@@ -109,6 +109,7 @@ def interest(state: RunState, store: ContentStore) -> tuple[RunState, list[Entry
         1 for joker in state.jokers if joker.id == "to_the_moon" and not is_debuffed(joker, store)
     )
     amount = steps * (1 + to_the_moon)
+    state = unlocks.interest_round(state, steps >= vouchers.interest_cap(state))
     return _pay(state, screens.cash_out_text("interest", {"held": f"${state.money}"}), amount)
 
 

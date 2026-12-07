@@ -257,20 +257,46 @@ def test_opening_a_pack_pays_empties_its_slot_and_rolls_the_shown_count():
     assert all(c.kind == "tarot" for c in opened.pack.choices)
 
 
-def test_arcana_choices_needing_hand_cards_cannot_be_picked_in_the_shop():
-    # The shop has no hand, so a tarot that targets hand cards has no legal pick there.
+def test_an_arcana_pack_draws_a_hand_from_the_deck_for_its_tarots_to_act_on():
     state = _in_shop(
         started_run(3, STORE), [Offer("pack", "arcana_normal", 4)], money=4, random_slots=0
     )
     opened = packs.open_pack(state, STORE, 0)
+    hand = opened.pack.hand
+    assert len(hand) == state.rules.hand_size  # hand-size cards, drawn from the run's deck
+    assert all(card in state.deck_cards for card in hand)
+    assert len(set(hand)) == len(hand)  # each card once
     for index, choice in enumerate(opened.pack.choices):
-        if choice.target_count > 0:
-            assert not any(
-                isinstance(a, PickPackItem) and a.choice == index for a in legal_actions(opened)
-            )
+        picks = [
+            a for a in legal_actions(opened) if isinstance(a, PickPackItem) and a.choice == index
+        ]
+        if choice.target_count > 0 and choice.implemented:
+            assert picks and all(len(a.targets) <= choice.target_count for a in picks)
+            assert all(0 <= t < len(hand) for a in picks for t in a.targets)
         elif not choice.implemented:
             assert PickPackItem(index) not in legal_actions(opened)
     assert SkipPack() in legal_actions(opened)
+
+
+def test_a_targeted_tarot_changes_the_pack_hand_and_the_run_deck():
+    from dataclasses import replace
+
+    from balatro.engine import step
+    from balatro.state import PackChoice
+
+    state = _in_shop(
+        started_run(3, STORE), [Offer("pack", "arcana_mega", 8)], money=8, random_slots=0
+    )
+    opened = packs.open_pack(state, STORE, 0)
+    tarot = "the_empress"  # Mid-game enhancement: Mult card on up to two cards
+    choices = (PackChoice("tarot", tarot, "hand", 2),) + opened.pack.choices[1:]
+    opened = replace(opened, pack=replace(opened.pack, choices=choices))
+    pick = next(a for a in legal_actions(opened) if isinstance(a, PickPackItem) and a.targets)
+    after = step(opened, STORE, pick).state
+    chosen = [opened.pack.hand[i] for i in pick.targets]
+    assert all(after.pack.hand[i].enhancement == "mult" for i in pick.targets)
+    assert all(c.enhancement is None for c in chosen)
+    assert sum(1 for c in after.deck_cards if c.enhancement == "mult") == len(pick.targets)
 
 
 def test_skip_closes_the_pack_and_returns_to_the_shop():

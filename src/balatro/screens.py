@@ -28,7 +28,7 @@ TOKENS: dict[str, frozenset[str]] = {
     "status": frozenset({"blind_status", "chips", "deck", "discarded"}),
     "blind_status": frozenset({"blind", "target", "reward"}),
     "tags_line": frozenset({"tags"}),
-    "ante_start": frozenset({"ante", "small", "big", "boss", "skip"}),
+    "ante_start": frozenset({"ante", "small", "big", "boss", "hints"}),
     "blind": frozenset({"name", "state", "target", "reward+", "note", "skip"}),
     "cash_out": frozenset({"name", "count", "held", "times", "total"}),
 }
@@ -49,6 +49,28 @@ def _cash_out_line(key: str) -> str:
         if sep and name == key:
             return text
     raise KeyError(f"no cash out row {key!r} in templates/cash_out.txt")
+
+
+def cash_out_order(labels: list[str]) -> list[int]:
+    """The order to print cash-out labels in: the order of the rows in cash_out.txt (the header
+    and the rental row, which is paid before the cash out, are not ranked). The engine pays in
+    its own order (interest is figured before the blind reward); this is display order only.
+    A label that matches no row but the last one (a joker's name) goes last. The sort is
+    stable, so equal ranks keep the order they were paid in."""
+    rows = [
+        line.partition(": ")
+        for line in template_lines("cash_out")
+        if line.partition(": ")[0] not in ("header", "rental")
+    ]
+    patterns = [
+        re.compile("^" + ".*".join(re.escape(part) for part in TOKEN.split(text)[::2]) + "$")
+        for _, _, text in rows
+    ]
+
+    def rank(label: str) -> int:
+        return next((i for i, p in enumerate(patterns) if p.match(label)), len(patterns))
+
+    return sorted(range(len(labels)), key=lambda i: rank(labels[i]))
 
 
 def cash_out_text(key: str, values: Mapping[str, str] | None = None) -> str:

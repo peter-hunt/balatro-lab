@@ -7,5 +7,4 @@
 #   [deck]          cards still in the deck: "44"
 #   [discarded]     cards in the discard pile: "0"
 [blind_status]
-Round score [chips]
-Deck [deck]   Discarded [discarded]
+<dim>Round Score</dim> [chips]   <dim>Deck</dim> [deck]   <dim>Discarded</dim> [discarded]

@@ -87,6 +87,23 @@ def test_empress_enhances_two_cards_and_the_run_deck_keeps_it():
     assert after.last_tarot_or_planet == "the_empress"
 
 
+def test_the_two_card_enhancers_take_one_or_two_cards_but_death_takes_exactly_two():
+    # design.md 17, R11: the pages say "2 selected cards" and are silent on fewer
+    for tarot, enhancement in (
+        ("the_magician", "lucky"),
+        ("the_empress", "mult"),
+        ("the_hierophant", "bonus"),
+    ):
+        state = with_hand(started_run(42, STORE), ["AH", "KH", "QH"], consumables_=(tarot,))
+        assert UseConsumable(0, ()) not in legal_actions(state, STORE)
+        assert UseConsumable(0, (0, 1, 2)) not in legal_actions(state, STORE)
+        after = use(state, 0, (1,))
+        assert [c.enhancement for c in after.round.hand] == [None, enhancement, None]
+    state = with_hand(started_run(42, STORE), ["AH", "KH", "QH"], consumables_=("death",))
+    assert UseConsumable(0, (0,)) not in legal_actions(state, STORE)
+    assert UseConsumable(0, (0, 1)) in legal_actions(state, STORE)
+
+
 def test_strength_wraps_an_ace_to_a_two_and_up_to_means_one_or_more():
     state = with_hand(started_run(42, STORE), ["AS", "5D"], consumables_=("strength",))
     assert UseConsumable(0, ()) not in legal_actions(state, STORE)  # up to 2: at least one

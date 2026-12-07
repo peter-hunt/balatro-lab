@@ -7,13 +7,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import replace
 
-from balatro import (
-    blinds,
-    bosses,
-    decks,
-    joker_mech_c,
-    tags,
-)
+from balatro import blinds, bosses, decks, tags, unlocks
 from balatro.cards import Deck
 from balatro.consumables import (
     planet_unlocked,
@@ -21,6 +15,7 @@ from balatro.consumables import (
 from balatro.content.registry import ContentStore
 from balatro.enums import BlindKind, HandType, Phase, Rank, Suit
 from balatro.hands import EvalRules
+from balatro.joker_classes import special_jokers
 from balatro.joker_events import _passive_mods
 from balatro.jokers import (
     JokerBase,
@@ -39,6 +34,8 @@ def new_run(
     rules: RunRules | None = None,
     deck: str | None = None,
     stake: str = "white",
+    profile_totals: dict[str, int] | None = None,
+    profile_unlocked: frozenset[str] = frozenset(),
 ) -> RunState:
     """Start a run at ante 1 at the small blind's blind select. `stake` is an id in stakes.yaml.
 
@@ -70,16 +67,19 @@ def new_run(
         deck_id=deck,
         stake=stake,
         deck_cards=cards,
+        deck_start_size=len(cards),
         hand_levels=initial_hand_levels(store),
         consumables=consumables,
         vouchers=vouchers,
+        profile_totals=dict(profile_totals or {}),
+        profile_unlocked=profile_unlocked,
     )
     if deck is not None:
         # Starting vouchers are bought, so their rule changes (Crystal Ball, Overstock, ...) apply.
         for voucher_id in store.decks[deck].starting_vouchers:
             state = purchase_voucher(state, store, voucher_id)
     state = blinds.assign_boss(state, store)  # the boss of ante 1, drawn before the first blind
-    return state  # the first SelectBlind deals the small blind
+    return unlocks.note_blinds(state)  # the first SelectBlind deals the small blind
 
 
 BLUE_STAKE_LEVEL = 5  # stakes.yaml: -1 discard per round
@@ -94,67 +94,87 @@ def initial_hand_levels(store: ContentStore) -> dict[HandType, HandLevel]:
     return levels
 
 
-def _castle_suit(state: RunState, kind: BlindKind) -> tuple[RunState, Suit | None]:
-    """Castle's suit for this round: drawn at round start, weighted by the suit composition of the
-    run's deck (wiki: "chosen proportionally to the suit composition"). Drawn only when Castle is
-    owned. With no suited card in the deck it is None (Castle then counts Spades)."""
-    if not any(joker.id == "castle" for joker in state.jokers):
-        return state, None
+def _draw_castle_suit(state: RunState, context: dict[str, int]) -> tuple[RunState, Suit | None]:
+    """Castle's suit, weighted by the suit composition of the run's deck (wiki: "chosen
+    proportionally to the suit composition"). With no suited card in the deck it is None (Castle
+    then counts Spades)."""
     suits = list(Suit)
     weights = [
         float(sum(1 for c in state.deck_cards if c.suit is s and not c.is_stone())) for s in suits
     ]
     if sum(weights) == 0:
         return state, None
-    context = {"ante": state.ante, "blind": _BLIND_INDEX[kind]}
     index, rng = state.rng.draw_weighted(stream_key("castle_suit", **context), weights)
     return replace(state, rng=rng), suits[index]
 
 
-def _round_choices(
-    state: RunState, kind: BlindKind, store: ContentStore
-) -> tuple[RunState, Rank | None, HandType | None]:
-    """Round-chosen values for Mail-In Rebate (a rank, weighted by the run's deck, Ace when the
-    deck has none) and To Do List (a poker hand, uniform). Each is drawn from its own stream, and
-    only when the joker is owned, so other runs draw nothing extra (Q17: the stream is a choice).
-    To Do List draws from the hands a Planet card could show now: a secret hand counts once it
-    has been played in the run (wiki; planet_unlocked, the same gate as Planet cards)."""
+def _draw_mail_rank(state: RunState, context: dict[str, int]) -> tuple[RunState, Rank]:
+    """Mail-In Rebate's rank, weighted by the run's deck (Ace when the deck has none)."""
+    ranks = list(Rank)
+    weights = [
+        float(sum(1 for c in state.deck_cards if c.rank is r and not c.is_stone())) for r in ranks
+    ]
+    if sum(weights) == 0:
+        return state, Rank.ACE
+    index, rng = state.rng.draw_weighted(stream_key("mail_rank", **context), weights)
+    return replace(state, rng=rng), ranks[index]
+
+
+def _draw_todo_hand(
+    state: RunState, store: ContentStore, context: dict[str, int]
+) -> tuple[RunState, HandType]:
+    """To Do List's poker hand, uniform over the hands a Planet card could show now (a secret hand
+    counts once it has been played; planet_unlocked is the same gate). The hand it already has
+    is left out, so each change is to a different hand (the game redraws until it differs)."""
+    hands = [
+        HandType(store.planets[pid].hand)
+        for pid in store.planets
+        if planet_unlocked(state, store.planets[pid])
+    ]
+    if len(hands) > 1 and state.todo_hand in hands:
+        hands.remove(state.todo_hand)
+    index, rng = state.rng.draw_index(stream_key("to_do_list", **context), len(hands))
+    return replace(state, rng=rng), hands[index]
+
+
+def refresh_round_choices(
+    state: RunState, store: ContentStore, *, ante: int, blind: int, redraw: bool
+) -> RunState:
+    """The per-round picks of To Do List (a poker hand), Mail-In Rebate (a rank) and Castle (a
+    suit). They are kept on the run, not the round: the game changes them at the end of a round,
+    so the shop already shows the new one. `redraw` picks again (round end); otherwise only a
+    joker that has no pick yet gets one (it was just bought, or the run just began). A pick is
+    drawn only while its joker is owned, from its own stream, so other runs draw nothing extra
+    (mechanism Q17), and it is forgotten when the joker is gone."""
     owned = {joker.id for joker in state.jokers}
-    context = {"ante": state.ante, "blind": _BLIND_INDEX[kind]}
-    rng = state.rng
-    rank: Rank | None = None
-    hand: HandType | None = None
-    if "mail_in_rebate" in owned:
-        ranks = list(Rank)
-        weights = [
-            float(sum(1 for c in state.deck_cards if c.rank is r and not c.is_stone()))
-            for r in ranks
-        ]
-        if sum(weights) > 0:
-            index, rng = rng.draw_weighted(stream_key("mail_rank", **context), weights)
-            rank = ranks[index]
-        else:
-            rank = Rank.ACE
-    if "to_do_list" in owned:
-        hands = [
-            HandType(store.planets[pid].hand)
-            for pid in store.planets
-            if planet_unlocked(state, store.planets[pid])
-        ]
-        index, rng = rng.draw_index(stream_key("to_do_list", **context), len(hands))
-        hand = hands[index]
-    return replace(state, rng=rng), rank, hand
+    context = {"ante": ante, "blind": blind, "end": int(redraw)}
+    if "to_do_list" not in owned:
+        state = replace(state, todo_hand=None)
+    elif redraw or state.todo_hand is None:
+        state, hand = _draw_todo_hand(state, store, context)
+        state = replace(state, todo_hand=hand)
+    if "mail_in_rebate" not in owned:
+        state = replace(state, mail_rank=None)
+    elif redraw or state.mail_rank is None:
+        state, rank = _draw_mail_rank(state, context)
+        state = replace(state, mail_rank=rank)
+    if "castle" not in owned:
+        state = replace(state, castle_suit=None)
+    elif redraw or state.castle_suit is None:
+        state, suit = _draw_castle_suit(state, context)
+        state = replace(state, castle_suit=suit)
+    return state
 
 
 def start_round(state: RunState, store: ContentStore, kind: BlindKind) -> RunState:
     """Shuffle the deck with this round's stream and deal a full hand."""
     boss_id = state.ante_boss if kind is BlindKind.BOSS else None
     # Chicot: every Boss Blind's effect is off, so the requirement and the boss rules are the
-    # standard ones (joker_mech_c.standard_boss_target). The blind keeps its id for the reward.
+    # standard ones (special_jokers.standard_boss_target). The blind keeps its id for the reward.
     boss_off = boss_id is not None and _passive_mods(state, store).bosses_disabled
     if boss_off and boss_id is not None:
         target = int(
-            joker_mech_c.standard_boss_target(store, state.ante, state.stake, boss_id)
+            special_jokers.standard_boss_target(store, state.ante, state.stake, boss_id)
             * state.rules.blind_size_mult
         )
     else:
@@ -174,8 +194,9 @@ def start_round(state: RunState, store: ContentStore, kind: BlindKind) -> RunSta
         + passive.hand_size
     )
     hand, deck = deck.draw(hand_size)
-    state, round_rank, round_hand = _round_choices(state, kind, store)
-    state, round_suit = _castle_suit(state, kind)
+    state = refresh_round_choices(
+        state, store, ante=state.ante, blind=_BLIND_INDEX[kind], redraw=False
+    )
     round_state = RoundState(
         blind=blind,
         deck=deck,
@@ -185,9 +206,9 @@ def start_round(state: RunState, store: ContentStore, kind: BlindKind) -> RunSta
         discards_left=state.rules.discards_per_round + passive.discards,
         chips_scored=0,
         hand_size=hand_size,
-        round_rank=round_rank,
-        round_hand=round_hand,
-        round_suit=round_suit,
+        round_rank=state.mail_rank,
+        round_hand=state.todo_hand,
+        round_suit=state.castle_suit,
         boss_disabled=boss_off,
     )
     state = replace(

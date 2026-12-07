@@ -1,9 +1,9 @@
 # Common tasks. Uses the normal Python (no virtual environment).
 PY ?= python3
 
-.PHONY: install run start test lint typecheck validate check clean
+.PHONY: install run sim start test lint typecheck validate check clean
 
-# ARGS passes arguments to the balatro command, for example: make run ARGS="sim --seeds 10"
+# ARGS passes arguments to the balatro command, for example: make run ARGS="replay script.txt"
 ARGS ?=
 
 install:
@@ -25,6 +25,10 @@ lint:
 
 typecheck:
 	$(PY) -m mypy
+
+# The ML side: batch runs with simple policies, for example: make sim ARGS="--seeds 10"
+sim:
+	PYTHONPATH=src $(PY) -m balatro.rl sim $(ARGS)
 
 validate:
 	$(PY) -m balatro validate-content

@@ -101,24 +101,25 @@ def test_sell_with_a_kind_sells_a_joker_or_a_consumable_and_the_bare_slot_is_a_j
     session = Session(store=STORE, state=state)
     legal = legal_actions(session.state, STORE)
     assert SellJoker(0) in legal and SellConsumable(0) in legal
-    out = _run(engine, session, "sell consumable 0")
+    out = _run(engine, session, "sell consumable 1")
     assert session.state.consumables == ()
-    assert "sell consumable 0" in out
-    _run(engine, session, "sell 0")
+    assert "Sold The Fool" in out
+    _run(engine, session, "sell 1")
     assert session.state.jokers == ()
 
 
 def test_sell_joker_keyword_matches_the_bare_form():
     engine = build_engine()
     session = Session(store=STORE, state=_shop(started_run(3, STORE), [make_joker("joker")]))
-    _run(engine, session, "sell joker 0")
+    _run(engine, session, "sell joker 1")
     assert session.state.jokers == ()
 
 
 def test_sell_rejects_an_unknown_kind_and_a_missing_slot():
     engine = build_engine()
     session = Session(store=STORE, state=_shop(started_run(3, STORE), [make_joker("joker")]))
-    assert "expected joker or consumable" in _run(engine, session, "sell planet 0")
+    assert "Expected joker (j) or consumable (c)" in _run(engine, session, "sell planet 1")
+    assert "count from 1" in _run(engine, session, "sell 0")
     assert len(session.state.jokers) == 1
 
 
@@ -129,31 +130,31 @@ def test_inspect_joker_shows_price_sell_value_state_and_full_text():
     engine = build_engine()
     joker = make_joker("joker", edition="foil", stickers=())
     state = _shop(started_run(3, STORE), [joker], money=0, vouchers=frozenset({"liquidation"}))
-    out = _run(engine, Session(store=STORE, state=state), "inspect joker 0")
-    assert "edition: Foil" in out
-    assert "shop price: $4 before discounts, $2 now" in out
-    assert "sell now: $1 (half of $2 = $1)" in out
+    out = _run(engine, Session(store=STORE, state=state), "inspect joker 1")
+    assert "Edition: Foil" in out
+    assert "Price: $2 ($4 before discounts)" in out
+    assert "Sells for: $1 (half the price)" in out
     assert "+4 Mult" in out
 
 
 def test_inspect_joker_reports_a_missing_slot():
     engine = build_engine()
     session = Session(store=STORE, state=_shop(started_run(3, STORE), [make_joker("joker")]))
-    assert "no joker in slot 4" in _run(engine, session, "inspect joker 4")
+    assert "No joker in slot 4" in _run(engine, session, "inspect joker 4")
 
 
 def test_inspect_deck_lists_the_whole_run_deck_with_its_size():
     engine = build_engine()
     session = Session(store=STORE, state=started_run(3, STORE))
     out = _run(engine, session, "inspect deck")
-    assert "Deck: 52 playing cards in the run" in out
-    assert "draw pile 44, hand 8, discarded 0" in out
+    assert "Deck 52 playing cards in the run" in out
+    assert "Draw pile 44, hand 8, discarded 0" in out
 
 
 def test_inspect_needs_a_known_kind():
     engine = build_engine()
     session = Session(store=STORE, state=started_run(3, STORE))
-    assert "inspect what?" in _run(engine, session, "inspect hand 0")
+    assert "View what?" in _run(engine, session, "inspect hand 0")
 
 
 # --- score preview -------------------------------------------------------------------------
@@ -167,5 +168,5 @@ def test_score_preview_ignores_jokers_and_is_repeatable(jokers):
     first = _run(engine, session, "score AH KH QH JH 10H")
     second = _run(engine, session, "score AH KH QH JH 10H")
     assert first == second
-    assert "straight_flush: 1208 points" in first
+    assert "Straight Flush: 1208 points" in first
     assert "jokers and random effects are not counted" in first

@@ -1,19 +1,19 @@
 """Joker classes for M4 family 9: destruction and creation (Madness, Ceremonial Dagger, Riff-Raff,
 Burglar, Vagabond, Sixth Sense, Seance, Superposition, Mr. Bones).
 
-Split from joker_state.py. Each class is registered with @register_joker; importing this module
+Split from scaling_jokers.py. Each class is registered with @register_joker; importing this module
 (from jokers.py) registers them. Random picks (a Spectral, a Common joker) are seeded draws from the
-group seed (joker_chance.py: `roll` and `raw`), never a counter rotation.
+group seed (random_jokers.py: `roll` and `raw`), never a counter rotation.
 """
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, ClassVar
 
-from balatro import joker_chance
 from balatro.cards import Card
 from balatro.enums import HandType, Rank
-from balatro.joker_state import (
-    _own_slot,  # a module import: joker_chance and this module import each other
+from balatro.joker_classes import random_jokers
+from balatro.joker_classes.scaling_jokers import (
+    _own_slot,  # a module import: random_jokers and this module import each other
 )
 from balatro.jokers import (
     JOKER_CLASSES,
@@ -106,8 +106,8 @@ COMMON_JOKERS: tuple[str, ...] = (
 
 
 def _random_spectral(joker: JokerBase, ctx: JokerContext, event: str) -> str:
-    """One Spectral, uniform over SPECTRAL_POOL, from the group's seed (joker_chance.roll)."""
-    return SPECTRAL_POOL[joker_chance.roll(joker, ctx, event, len(SPECTRAL_POOL))]
+    """One Spectral, uniform over SPECTRAL_POOL, from the group's seed (random_jokers.roll)."""
+    return SPECTRAL_POOL[random_jokers.roll(joker, ctx, event, len(SPECTRAL_POOL))]
 
 
 # --- family 9: destruction and creation -------------------------------------------------------
@@ -126,7 +126,7 @@ class Madness(JokerBase):
     def on_blind_select(self, ctx: JokerContext) -> Effect | None:
         if ctx.is_boss:
             return None
-        pick = joker_chance.raw(self, ctx, "madness")
+        pick = random_jokers.raw(self, ctx, "madness")
         return Effect(counter=1, destroy_random=True, destroy_pick=pick)
 
     def on_independent(
@@ -164,20 +164,26 @@ class CeremonialDagger(JokerBase):
 @register_joker
 class RiffRaff(JokerBase):
     """Riff-Raff: when a Blind is selected, creates 2 Common Jokers (only if there is room). Each
-    is a uniform pick over the implemented Common jokers, from the blind-select group's seed."""
+    is a uniform pick over the implemented Common jokers, from the blind-select group's seed.
+    Without Showman it skips jokers already owned (or picked a moment ago), and Cavendish or Gros
+    Michel follow the run's extinction flag (wiki, Riff-Raff and Gros_Michel). An empty pool gives
+    the plain Joker."""
 
     id: ClassVar[str] = "riff_raff"
     CREATE: ClassVar[int] = 2  # "create 2 Common Jokers (Must have room)"
 
     def on_blind_select(self, ctx: JokerContext) -> Effect | None:
-        pool = tuple(j for j in COMMON_JOKERS if j in JOKER_CLASSES)
-        if not pool:
-            return None
-        picks = tuple(
-            pool[joker_chance.roll(self, ctx, f"riff_raff|{i}", len(pool))]
-            for i in range(self.CREATE)
-        )
-        return Effect(create_jokers=picks)
+        gated = "gros_michel" if ctx.gros_michel_extinct else "cavendish"
+        base = tuple(j for j in COMMON_JOKERS if j in JOKER_CLASSES and j != gated)
+        taken = {joker.id for joker in ctx.jokers}
+        picks: list[str] = []
+        for i in range(self.CREATE):
+            pool = base if ctx.showman else tuple(j for j in base if j not in taken)
+            roll = random_jokers.roll(self, ctx, f"riff_raff|{i}", len(pool)) if pool else 0
+            pick = pool[roll] if pool else "joker"
+            picks.append(pick)
+            taken.add(pick)
+        return Effect(create_jokers=tuple(picks))
 
 
 @register_joker

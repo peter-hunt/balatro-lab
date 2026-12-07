@@ -4,8 +4,4 @@
 #   [blind]   the blind's name: "Small Blind", "The Psychic"
 #   [target]  points needed to beat this blind: "300"
 #   [reward]  money for beating this blind, as dollar signs: "$$$" (or "$0"). No +.
-[blind]
----
-Score at least [target]
-Reward: [reward]
----
+[blind] · Score at least [target] · Reward: [reward]

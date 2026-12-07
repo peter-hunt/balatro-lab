@@ -20,14 +20,15 @@ Petroglyph also lower the current ante when bought (see _lower_ante).
 Magic Trick and Illusion: shop.py draws the playing cards (Illusion's enhancements and editions),
 and buy() adds the card to the run's deck. Liquidation: shop.discount_percent (50%) also lowers
 the sell values of owned jokers and consumables, since they are half the discounted price.
-Blank does nothing (it can be bought again and only unlocks Antimatter). Upgraded vouchers
-(Illusion, Liquidation, Petroglyph, ...) are refused here: unlock progress is not tracked.
+Blank does nothing (it can be bought again and only unlocks Antimatter). An upgraded voucher
+needs its base owned and its unlock met (unlocks.py).
 """
 from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import replace
 
+from balatro import unlocks
 from balatro.content.registry import ContentStore
 from balatro.enums import HandType
 from balatro.state import RunRules, RunState
@@ -117,11 +118,9 @@ def spectral_replace_chance(state: RunState) -> float:
 
 
 def _lower_ante(state: RunState, store: ContentStore) -> RunState:
-    """-1 Ante, never below 1. The boss does not change (wiki, Hieroglyph: "the Boss Blind doesn't
-    change after Hieroglyph is purchased"); a reroll gives a new one. The wiki also allows Ante 0
-    (see docs/mechanism_questions.md, Q36): not modelled, since antes.yaml starts at 1."""
-    if state.ante <= 1:
-        return state
+    """-1 Ante. The boss does not change (wiki, Hieroglyph: "the Boss Blind doesn't change after
+    Hieroglyph is purchased"); a reroll gives a new one. The ante may reach 0 and -1; blind
+    targets for them use antes.yaml's row 0 (owner ruling, 2026-12-06)."""
     return replace(state, ante=state.ante - 1)
 
 
@@ -137,7 +136,8 @@ def purchase_voucher(state: RunState, store: ContentStore, voucher_id: str) -> R
             raise RuntimeError("invariant: voucher.upgrade_of is None")
         if voucher.upgrade_of not in state.vouchers:
             raise ValueError(f"{voucher.name} needs {voucher.upgrade_of} first")
-        raise ValueError(f"{voucher.name} is locked: unlock progress is not tracked yet")
+        if not unlocks.voucher_unlocked(state, voucher_id):
+            raise ValueError(f"{voucher.name} is locked: {voucher.unlock}")
     if voucher_id in state.vouchers and voucher_id != "blank":
         raise ValueError(f"{voucher.name} is already owned")
     rules = state.rules

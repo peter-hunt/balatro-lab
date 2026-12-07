@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, ClassVar
 from balatro import blinds
 from balatro.cards import Card
 from balatro.enums import BlindKind
-from balatro.joker_chance import roll
+from balatro.joker_classes.random_jokers import roll
 from balatro.jokers import (
     RANDOM_TAROT,
     Effect,
@@ -95,16 +95,18 @@ def after_sale(
     sold: JokerInstance,
     *,
     was_disabled_slot: bool,
+    copied_id: str | None = None,
 ) -> RunState:
     """The effects of selling a joker that the joker's own hooks cannot carry.
 
     Diet Cola: sell it to create a free Double Tag (tags.gain_tag). Luchador: sell it to disable
     the current Boss Blind. A debuffed Luchador (Perishable) or one Crimson Heart disabled sells
-    but does nothing. `state` is the state after the sale.
+    but does nothing. A Blueprint or Brainstorm that copies Diet Cola creates the tag too
+    (`copied_id` is the id of the joker it copied). `state` is the state after the sale.
     """
     from balatro import tags
 
-    if sold.id == "diet_cola":
+    if sold.id == "diet_cola" or copied_id == "diet_cola":
         return tags.gain_tag(state, store, DOUBLE_TAG)
     if sold.id == "luchador":
         if was_disabled_slot or is_debuffed(sold, store):

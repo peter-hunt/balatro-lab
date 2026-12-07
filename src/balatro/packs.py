@@ -19,13 +19,14 @@ from __future__ import annotations
 from dataclasses import replace
 
 from balatro import consumables, modifiers, shop, vouchers
-from balatro.cards import Card
+from balatro.blinds import BlindInfo
+from balatro.cards import Card, Deck
 from balatro.consumables import RANDOM_EDITIONS, apply_planet, planet_unlocked
 from balatro.content.registry import ContentStore
-from balatro.enums import Phase, Rank, Suit
+from balatro.enums import BlindKind, Phase, Rank, Suit
 from balatro.jokers import NEGATIVE, joker_slots_total, joker_slots_used, make_joker
 from balatro.rng import RngState, stream_key
-from balatro.state import PackChoice, PackState, RunState
+from balatro.state import PackChoice, PackState, RoundState, RunState
 
 
 def _chance(rng: RngState, key: str, pct: float) -> tuple[bool, RngState]:
@@ -67,22 +68,50 @@ def _roll_playing_card(state: RunState, store: ContentStore, key: str) -> tuple[
     return card, replace(state, rng=rng)
 
 
+SPECIAL_CHANCE = 0.003  # The Soul and Black Hole: chance per pack card
+_SPECIAL = ("the_soul", "black_hole")
+
+
+def _roll_special(
+    state: RunState, key: str, pool_kind: str, no_repeat: set[str]
+) -> tuple[str | None, RunState]:
+    """The 0.3% rolls. The Soul replaces a Tarot (Arcana) or Spectral card; Black Hole a Planet
+    (Celestial) or Spectral card. Returns the special's id, or None for an ordinary card."""
+    specials = {"tarot": ("the_soul",), "spectral": _SPECIAL, "planet": ("black_hole",)}[pool_kind]
+    for sid in specials:
+        if sid in no_repeat:
+            continue
+        hit, rng = state.rng.draw_weighted(key, [1 - SPECIAL_CHANCE, SPECIAL_CHANCE])
+        state = replace(state, rng=rng)
+        if hit == 1:
+            return sid, state
+    return None, state
+
+
 def _roll_choice(
     state: RunState, store: ContentStore, kind: str, taken: set[str]
 ) -> tuple[PackChoice, RunState]:
     key = stream_key("pack", ante=state.ante)
+    showman = shop.passive_mods(state, store).showman
+    no_repeat = set() if showman else taken  # Showman lets cards repeat within a pack
     if kind in ("arcana", "spectral"):
-        # Uniform over the pool. A choice whose effect is not written yet is shown, not pickable.
+        # Uniform over the ordinary pool; The Soul and Black Hole are each a 0.3% roll per card
+        # (wiki: The_Soul, Black_Hole). A choice whose effect is not written is shown, not pickable.
         choice_kind = "tarot" if kind == "arcana" else "spectral"
-        ids = list(store.tarots) if kind == "arcana" else list(store.spectrals)
         chance = vouchers.spectral_replace_chance(state) if kind == "arcana" else 0.0
         if chance > 0:  # Omen Globe: this card may be a Spectral instead of a Tarot
             swap, rng = state.rng.draw_weighted(key, [1 - chance, chance])
             state = replace(state, rng=rng)
             if swap == 1:
-                choice_kind, ids = "spectral", list(store.spectrals)
-        index, rng = state.rng.draw_index(key, len(ids))
-        item_id = ids[index]
+                choice_kind = "spectral"
+        item_id, state = _roll_special(state, key, choice_kind, no_repeat)
+        if item_id is None:
+            source = store.tarots if choice_kind == "tarot" else store.spectrals
+            ids = [i for i in source if i not in _SPECIAL and i not in no_repeat] or [
+                i for i in source if i not in _SPECIAL
+            ]
+            index, rng = state.rng.draw_index(key, len(ids))
+            item_id, state = ids[index], replace(state, rng=rng)
         _, targets = consumables.target_bounds(store, item_id)
         choice = PackChoice(
             choice_kind,
@@ -91,16 +120,22 @@ def _roll_choice(
             targets,
             implemented=consumables.implemented(store, item_id),
         )
-        return choice, replace(state, rng=rng)
+        return choice, state
     if kind == "celestial":
+        item_id, state = _roll_special(state, key, "planet", no_repeat)
+        if item_id is not None:  # Black Hole is a Spectral card, used at once like the others
+            return PackChoice("spectral", item_id, "none", 0), state
         ids = [pid for pid in store.planets if planet_unlocked(state, store.planets[pid])]
+        ids = [i for i in ids if i not in no_repeat] or ids
         index, rng = state.rng.draw_index(key, len(ids))
         return PackChoice("planet", ids[index], "none", 0), replace(state, rng=rng)
     if kind == "buffoon":
         rarity_index, rng = state.rng.draw_weighted(key, shop.rarity_weights(store))
         # Showman lifts the "already owned or offered" rule for jokers in packs too.
         excluded = set() if shop.passive_mods(state, store).showman else taken | _owned(state)
-        pool = shop.joker_pool(store, shop.RARITIES[rarity_index], excluded)
+        pool = shop.joker_pool(
+            store, shop.RARITIES[rarity_index], excluded, extinct=state.gros_michel_extinct
+        )
         if pool:
             index, rng = rng.draw_index(key, len(pool))
             jid = pool[index]
@@ -145,20 +180,48 @@ def open_pack(state: RunState, store: ContentStore, slot: int) -> RunState:
         taken = set()  # Showman: a pack may show a joker that is already on screen
     for _ in range(pack_def.shown):
         choice, paid = _roll_choice(paid, store, pack_def.kind, taken)
-        if choice.kind == "joker":
+        if choice.kind != "playing_card":  # no repeats inside a pack (Showman lifts this above)
             taken.add(choice.item_id)
         choices.append(choice)
     # Telescope: a Celestial pack always holds the planet of the most played hand.
     planet = vouchers.telescope_planet(paid, store) if pack_def.kind == "celestial" else None
     if planet is not None and choices and not any(c.item_id == planet for c in choices):
         choices[0] = PackChoice("planet", planet, "none", 0)
+    hand: tuple[Card, ...] = ()
+    if pack_def.kind in ("arcana", "spectral") and paid.deck_cards:
+        # The cards the tarots and spectrals act on: hand-size random cards of the run's deck.
+        size = paid.rules.hand_size + shop.passive_mods(paid, store).hand_size
+        key = stream_key("pack_hand", ante=paid.ante, shop=paid.shops_visited, slot=slot)
+        shuffled, rng = Deck(paid.deck_cards).shuffled(paid.rng, key)
+        hand = shuffled.cards[: max(0, size)]
+        paid = replace(paid, rng=rng)
     pack = PackState(
         pack_id=pack_def.id,
         choices=tuple(choices),
         picks_remaining=pack_def.picks,
         return_phase=Phase.SHOP,
+        hand=hand,
     )
     return replace(paid, shop=shop.with_slot_cleared(shop_state, slot), pack=pack)
+
+
+def hand_view(state: RunState) -> RunState:
+    """The state with the open pack's hand standing in as the round's hand, so the consumable
+    code (which acts on round.hand) works on it. Used for one effect, then undone."""
+    if state.pack is None:
+        raise RuntimeError("invariant: state.pack is None")
+    blind = BlindInfo(BlindKind.SMALL, state.ante, 0)
+    stand_in = RoundState(
+        blind=blind,
+        deck=Deck(()),
+        hand=state.pack.hand,
+        discard_pile=(),
+        hands_left=0,
+        discards_left=0,
+        chips_scored=0,
+        hand_size=len(state.pack.hand),
+    )
+    return replace(state, round=stand_in)
 
 
 def can_pick(state: RunState, choice: PackChoice) -> bool:
@@ -188,9 +251,14 @@ def pick_pack_item(
         raise RuntimeError("invariant: pack is None")
     picked = pack.choices[choice]
     if picked.kind in ("tarot", "spectral"):
-        if not consumables.applicable(state, store, picked.item_id, targets):
+        view = hand_view(state) if state.round is None else state
+        if not consumables.applicable(view, store, picked.item_id, targets):
             raise ValueError(f"cannot use {picked.item_id} on {targets} now")
-        new_state = consumables.use_item(state, store, picked.item_id, targets)
+        used = consumables.use_item(view, store, picked.item_id, targets)
+        if state.round is None and used.round is not None:  # the cards the effect left
+            pack = replace(pack, hand=used.round.hand)
+            used = replace(used, round=None)
+        new_state = used
     elif targets or not can_pick(state, picked):
         raise ValueError(f"cannot take {picked.item_id} from this pack now")
     elif picked.kind == "planet":

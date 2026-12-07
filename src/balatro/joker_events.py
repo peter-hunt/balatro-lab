@@ -8,10 +8,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import replace
 
-from balatro import (
-    joker_chance,
-    shop,
-)
+from balatro import shop
 from balatro.cards import Card, Deck
 from balatro.consumables import (
     create_random_tarot,
@@ -19,6 +16,7 @@ from balatro.consumables import (
 )
 from balatro.content.registry import ContentStore
 from balatro.enums import BlindKind, HandType
+from balatro.joker_classes import random_jokers
 from balatro.jokers import (
     RANDOM_TAROT,
     Effect,
@@ -33,7 +31,7 @@ from balatro.jokers import (
     make_joker,
     passive_total,
 )
-from balatro.state import RunState, consumable_bonuses
+from balatro.state import RunState, consumable_bonuses, consumable_capacity, consumable_negatives
 
 
 def _joker_ctx(
@@ -64,6 +62,8 @@ def _joker_ctx(
         hand_counts=counts,
         round_hand_types=frozenset(r.hand_types) if r is not None else frozenset(),
         pareidolia=passive.pareidolia,
+        showman=passive.showman,
+        gros_michel_extinct=state.gros_michel_extinct,
         splash=passive.splash,
         smeared=passive.smeared,
         empty_slots=max(0, joker_slots_total(state.rules.joker_slots, state.jokers)
@@ -73,6 +73,7 @@ def _joker_ctx(
         jokers=state.jokers,
         sell_values=shop.sell_values(state, store),
         full_deck=state.deck_cards,
+        deck_start_size=state.deck_start_size,
         deck_remaining=len(r.deck) if r is not None else 0,
         hand_size=r.hand_size if r is not None else 0,
         blinds_skipped=state.skipped_blinds,
@@ -91,8 +92,8 @@ def _joker_ctx(
 
 def _rolled(state: RunState, ctx: JokerContext) -> tuple[RunState, JokerContext]:
     """Start a group of joker hooks: draw its roll seed from the effect stream, and thread the
-    stream's new state back into the run. Every hook group calls this once (joker_chance.py)."""
-    seed, rng = joker_chance.next_seed(state.rng, state.ante)
+    stream's new state back into the run. Every hook group calls this once (random_jokers.py)."""
+    seed, rng = random_jokers.next_seed(state.rng, state.ante)
     return replace(state, rng=rng), replace(ctx, roll_seed=seed)
 
 
@@ -114,6 +115,7 @@ def _joker_ctx_static(state: RunState, store: ContentStore) -> JokerContext:
         jokers=state.jokers,
         sell_values=shop.sell_values(state, store),
         full_deck=state.deck_cards,
+        deck_start_size=state.deck_start_size,
         money=state.money,
     )
 
@@ -132,6 +134,8 @@ def apply_fire(state: RunState, store: ContentStore, result: FireResult) -> RunS
     """Apply a hook run's world changes: its money, the surviving jokers, created jokers and
     consumables (each only if there is room), cards added to or removed from the deck, and hand
     level-ups. A created joker or consumable is dropped when its slots are full."""
+    if "gros_michel" in result.extinct_ids:
+        state = replace(state, gros_michel_extinct=True)
     for hand_type in result.upgraded_hands:
         state = shift_hand_level(state, store, hand_type, 1)
     jokers = list(result.jokers)
@@ -143,15 +147,23 @@ def apply_fire(state: RunState, store: ContentStore, result: FireResult) -> RunS
     for item in result.created_consumables:
         if item == RANDOM_TAROT:
             random_tarots += 1
-        elif len(consumables) < state.rules.consumable_slots:
+        elif len(consumables) < consumable_capacity(state):
             consumables.append(item)
-    consumables.extend(result.negative_consumables)  # Perkeo: a Negative copy takes no slot
+    # Perkeo: a Negative copy is added with no room check and gives its own slot.
+    negative = consumable_negatives(state) + (False,) * (len(consumables) - len(state.consumables))
+    negative += (True,) * len(result.negative_consumables)
+    consumables.extend(result.negative_consumables)
     # Gift Card: every consumable gains the sell dollars (missing entries count as 0).
     sell_bonus = state.consumable_sell_bonus
     if result.sell_all:
         padded = consumable_bonuses(state) + (0,) * (len(consumables) - len(state.consumables))
         sell_bonus = tuple(extra + result.sell_all for extra in padded)
     deck_cards = state.deck_cards + result.added_cards
+    # A copy of a card the Pillar has marked this ante is marked too (DNA; wiki, The_Pillar).
+    plains = tuple(replace(c, debuffed=False, face_down=False) for c in result.added_cards)
+    marked = tuple(c for c in plains if c in state.ante_played)
+    if marked:
+        state = replace(state, ante_played=state.ante_played + marked)
     round_state = state.round
     if round_state is not None and result.added_cards:
         # Added cards go on top of the draw pile, so a draw after this step (DNA) takes them.
@@ -182,6 +194,7 @@ def apply_fire(state: RunState, store: ContentStore, result: FireResult) -> RunS
         jokers=tuple(jokers),
         consumables=tuple(consumables),
         consumable_sell_bonus=sell_bonus,
+        consumable_negative=negative,
         deck_cards=deck_cards,
         round=round_state,
     )
@@ -198,10 +211,12 @@ def apply_fire(state: RunState, store: ContentStore, result: FireResult) -> RunS
     return out
 
 
-def _fire_destroyed(state: RunState, store: ContentStore, cards: tuple[Card, ...]) -> RunState:
+def _fire_destroyed(
+    state: RunState, store: ContentStore, cards: tuple[Card, ...], *, by_spectral: bool = False
+) -> RunState:
     """Tell the owned jokers that these playing cards were destroyed, one card at a time
     (Canio gains for each destroyed face card). Callers pass the cards already removed."""
-    ctx = _joker_ctx(state, store)
+    ctx = replace(_joker_ctx(state, store), destroyed_by_spectral=by_spectral)
     for card in cards:
 
         def hook(joker: JokerBase, card: Card = card) -> Effect | None:

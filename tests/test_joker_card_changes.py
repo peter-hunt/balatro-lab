@@ -12,7 +12,7 @@ from balatro.content.loader import load_content
 from balatro.engine import new_run, step
 from balatro.enums import HandType, Rank, Suit
 from balatro.hands import EvalRules, evaluate
-from balatro.joker_chance import SEAL_IDS
+from balatro.joker_classes.random_jokers import SEAL_IDS
 from balatro.jokers import JokerContext, bind_jokers, make_joker
 from balatro.scoring import HandLevel, score_hand
 from tests.helpers import card, cards, started_run

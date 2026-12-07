@@ -1,8 +1,8 @@
 """Multi-ante runs: the stop rule, determinism, and the per-ante stats."""
 from __future__ import annotations
 
-from balatro.cli import main
 from balatro.content.loader import load_content
+from balatro.rl.__main__ import main
 from balatro.rl.runner import SIM_ACTION_CAP, aggregate, play_run, simulate
 
 STORE = load_content()

@@ -105,7 +105,7 @@ def test_gold_card_income_counts_toward_interest_but_the_blind_reward_does_not()
     state, reward_entries = economy.blind_reward(state, STORE)
     assert gold_entries == [("Gold cards held (1)", 3)]
     assert interest_entries == [("Interest (on $10)", 2)]
-    assert reward_entries == [("Small Blind reward", 3)]
+    assert reward_entries == [("Small Blind Reward", 3)]
 
 
 def test_cash_out_rows_come_from_the_template():

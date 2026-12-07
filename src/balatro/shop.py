@@ -20,7 +20,7 @@ import math
 from dataclasses import dataclass, replace
 from functools import lru_cache
 
-from balatro import modifiers, vouchers
+from balatro import modifiers, unlocks, vouchers
 from balatro.cards import Card
 from balatro.consumables import RANDOM_EDITIONS, planet_unlocked
 from balatro.content.registry import ContentStore
@@ -37,7 +37,14 @@ from balatro.jokers import (
     sell_half,
 )
 from balatro.rng import RngState, stream_key
-from balatro.state import Offer, RunState, ShopState, consumable_bonuses
+from balatro.state import (
+    Offer,
+    RunState,
+    ShopState,
+    consumable_bonuses,
+    consumable_capacity,
+    consumable_negatives,
+)
 
 __all__ = [
     "buy",
@@ -223,8 +230,12 @@ def joker_implemented(store: ContentStore, joker_id: str) -> bool:
     return impl is not None and impl in JOKER_CLASSES
 
 
-def joker_pool(store: ContentStore, rarity: str, excluded: set[str]) -> list[str]:
-    """Jokers of this rarity a fresh profile can draw, minus ones already on screen."""
+def joker_pool(
+    store: ContentStore, rarity: str, excluded: set[str], *, extinct: bool = False
+) -> list[str]:
+    """Jokers of this rarity a fresh profile can draw, minus ones already on screen. Gros Michel
+    leaves the pool once it has gone extinct, and Cavendish only enters then (wiki, Gros_Michel)."""
+    gated = {"gros_michel"} if extinct else {"cavendish"}
     return [
         jid
         for jid in store.jokers
@@ -232,6 +243,7 @@ def joker_pool(store: ContentStore, rarity: str, excluded: set[str]) -> list[str
         and store.jokers[jid].rarity == rarity
         and store.jokers[jid].cost is not None
         and jid not in excluded
+        and jid not in gated
     ]
 
 
@@ -245,7 +257,7 @@ def draw_joker(state: RunState, store: ContentStore, excluded: set[str]) -> tupl
     rng = state.rng
     index, rng = rng.draw_weighted(key, rarity_weights(store))
     rarity = RARITIES[index]
-    pool = joker_pool(store, rarity, excluded)
+    pool = joker_pool(store, rarity, excluded, extinct=state.gros_michel_extinct)
     if not pool:
         return "joker", replace(state, rng=rng)
     choice, rng = rng.draw_index(key, len(pool))
@@ -259,6 +271,7 @@ def _on_screen_jokers(state: RunState, shop_jokers: set[str], store: ContentStor
     return {joker.id for joker in state.jokers} | shop_jokers
 
 
+NEGATIVE_EXTRA_COST = 5  # wiki, Negative: +$5 to the price of the card
 MAGIC_TRICK_COST = 1  # wiki, Magic Trick: each playing card in the shop costs $1
 
 
@@ -347,11 +360,19 @@ def _draw_pack(
 
 
 def _draw_voucher(state: RunState, store: ContentStore) -> tuple[Offer, RunState]:
-    """A random base voucher the run does not own. Blank is the fallback when none is left."""
+    """A random voucher the run does not own: a base voucher, or an upgraded one whose base is
+    owned and whose unlock is met. Blank is the fallback when none is left."""
     pool = [
         vid
         for vid in store.vouchers
-        if store.vouchers[vid].tier == "base" and vid not in state.vouchers
+        if vid not in state.vouchers
+        and (
+            store.vouchers[vid].tier == "base"
+            or (
+                store.vouchers[vid].upgrade_of in state.vouchers
+                and unlocks.voucher_unlocked(state, vid)
+            )
+        )
     ]
     if not pool:
         return Offer("voucher", "blank", _shop_def(store).voucher_cost), state
@@ -457,7 +478,7 @@ def buy(state: RunState, store: ContentStore, slot: int) -> RunState:
         joker = make_joker(joker_impl, edition=offer.edition, stickers=offer.stickers)
         new_state = replace(paid, jokers=paid.jokers + (joker,))
     elif offer.kind in CONSUMABLE_KINDS:
-        if len(paid.consumables) >= paid.rules.consumable_slots:
+        if len(paid.consumables) >= consumable_capacity(paid):
             raise ValueError("no free consumable slot")
         new_state = replace(paid, consumables=paid.consumables + (offer.item_id,))
     elif offer.kind == "voucher":
@@ -502,7 +523,7 @@ def can_buy(state: RunState, offer: Offer, store: ContentStore | None = None) ->
             state.rules.joker_slots, state.jokers
         )
     if offer.kind in CONSUMABLE_KINDS:
-        return len(state.consumables) < state.rules.consumable_slots
+        return len(state.consumables) < consumable_capacity(state)
     if offer.kind == "voucher":
         return offer.item_id == "blank" or offer.item_id not in state.vouchers
     if offer.kind == "playing_card":  # no slot limit
@@ -511,7 +532,8 @@ def can_buy(state: RunState, offer: Offer, store: ContentStore | None = None) ->
 
 
 def consumable_sell_value(state: RunState, store: ContentStore, slot: int) -> int:
-    """Half the consumable's shop price (with discounts), rounded down, at least $1."""
+    """Half the consumable's shop price (with discounts), rounded down, at least $1. A Negative
+    consumable costs $5 more (wiki, Negative)."""
     item = state.consumables[slot]
     s = _shop_def(store)
     if item in store.tarots:
@@ -522,6 +544,8 @@ def consumable_sell_value(state: RunState, store: ContentStore, slot: int) -> in
         base = s.spectral_cost
     else:
         raise ValueError(f"unknown consumable {item!r}")
+    if consumable_negatives(state)[slot]:
+        base += NEGATIVE_EXTRA_COST
     return max(1, _buy_price(state, base) // 2)
 
 
@@ -533,11 +557,13 @@ def sell_consumable(state: RunState, store: ContentStore, slot: int) -> RunState
     value = consumable_sell_value(state, store, slot) + consumable_bonuses(state)[slot]
     items = state.consumables[:slot] + state.consumables[slot + 1 :]
     bonus = consumable_bonuses(state)
+    flags = consumable_negatives(state)
     return replace(
         state,
         money=state.money + value,
         consumables=items,
         consumable_sell_bonus=bonus[:slot] + bonus[slot + 1 :],
+        consumable_negative=flags[:slot] + flags[slot + 1 :],
     )
 
 

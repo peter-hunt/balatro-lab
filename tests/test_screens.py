@@ -56,13 +56,13 @@ def test_an_unsupplied_token_is_an_error():
 
 
 def test_a_line_whose_values_are_all_empty_is_left_out():
-    values = {"ante": "2", "small": "", "big": "", "boss": "The Psychic row", "skip": ""}
+    values = {"ante": "2", "small": "", "big": "", "boss": "The Psychic row", "hints": ""}
     out = [style(line, False) for line in screens.lines("ante_start", values)]
-    assert out == ["Blinds in Ante 2", "", "The Psychic row", "Enter the blind with: select"]
+    assert out == ["Blinds in Ante 2", "", "The Psychic row"]
 
 
 def test_a_value_spanning_lines_becomes_several_lines():
-    values = {"ante": "2", "small": "a\nb", "big": "", "boss": "", "skip": ""}
+    values = {"ante": "2", "small": "a\nb", "big": "", "boss": "", "hints": ""}
     out = [style(line, False) for line in screens.lines("ante_start", values)]
     assert out[2:4] == ["a", "b"]
 
@@ -75,7 +75,7 @@ def test_a_new_run_lists_each_blind_with_its_state_and_reward():
         "Small Blind (Select)",
         "Score at least 300",
         "Reward: $$$+",
-        "or D6 Tag Skip Blind",
+        "Skip for: D6 Tag",
     ]
     assert out[i + 7 : i + 10] == ["Big Blind (Upcoming)", "Score at least 450", "Reward: $$$$+"]
     assert out[i + 11 : i + 15] == [
@@ -84,8 +84,8 @@ def test_a_new_run_lists_each_blind_with_its_state_and_reward():
         "Reward: $$$$$+",
         "Must play 5 cards.",  # the boss's note
     ]
-    assert "Enter the blind with: select" in out
-    assert "Skip it for its tag with: skip" in out
+    assert "  select (sel)  Play the Small Blind" in out
+    assert "  skip          Skip it for the D6 Tag" in out
 
 
 def test_only_a_boss_blind_has_a_note():
@@ -98,7 +98,7 @@ def test_only_a_boss_blind_has_a_note():
 
 def test_blind_select_shows_no_blind_status_or_separator_above_the_table():
     session, out = _session("new 42")
-    assert "---" not in out  # the separators belong to a blind being played
+    assert not any("Score at least" in line for line in out[: out.index("Blinds in Ante 1")])
     assert "Small Blind" not in out[: out.index("Blinds in Ante 1")]
     side = _side(session.state)
     assert "Ante 1/8" in side and "Round 1" in side
@@ -106,8 +106,8 @@ def test_blind_select_shows_no_blind_status_or_separator_above_the_table():
 
 
 def _skip_line_tag(out: list[str]) -> str:
-    line = next(s for s in out if s.startswith("or ") and s.endswith(" Skip Blind"))
-    return line.removeprefix("or ").removesuffix(" Skip Blind")
+    line = next(s for s in out if s.startswith("Skip for: "))
+    return line.removeprefix("Skip for: ")
 
 
 def test_the_skip_line_names_the_tag_that_the_skip_gives():
@@ -115,12 +115,12 @@ def test_the_skip_line_names_the_tag_that_the_skip_gives():
     small_tag = _skip_line_tag(out)
     engine = build_engine()
     skipped = render(engine.run_command(session, "skip"))
-    assert f"skipped the Small Blind: gained {small_tag}." in skipped
+    assert f"✓ Skipped the Small Blind. Gained {small_tag}." in skipped
     # Once the Small Blind is skipped, the Big Blind is Select and previews its own tag.
     big_out = render(engine.run_command(session, "state"))
     big_tag = _skip_line_tag(big_out)
     skipped = render(engine.run_command(session, "skip"))
-    assert f"skipped the Big Blind: gained {big_tag}." in skipped
+    assert f"✓ Skipped the Big Blind. Gained {big_tag}." in skipped
 
 
 def test_the_boss_select_offers_up_the_ante_and_refresh_not_a_skip():
@@ -129,7 +129,7 @@ def test_the_boss_select_offers_up_the_ante_and_refresh_not_a_skip():
     out = render(build_engine().run_command(session, "state"))
     assert "The Psychic (Select)" in out
     assert "Up the Ante" in out
-    assert "Raise all Blinds" in out
+    assert "Raise All Blinds" in out
     assert "Refresh Blinds" in out
     assert not any(line.endswith(" Skip Blind") for line in out)
 
@@ -141,16 +141,16 @@ def test_the_plus_on_the_reward_is_gold_with_the_dollars():
             color=True,
         )
     )
-    assert "Reward: \x1b[38;2;245;178;68m$$$+\x1b[0m" in colored
+    assert "Reward: \x1b[38;2;228;178;78m$$$+\x1b[0m" in colored
 
 
 def test_the_ante_number_is_gold_and_the_last_ante_is_white():
     session = Session(store=STORE)
     result = build_engine().run_command(session, "new 42")
     colored = "\n".join(render(with_sidebar(result, session.state), color=True))
-    gold = "\x1b[38;2;245;178;68m"
+    gold = "\x1b[38;2;229;142;33m"
     white = "\x1b[38;2;255;255;255m"
-    assert f"Ante {gold}1\x1b[0m/{white}8\x1b[0m" in colored
+    assert f"{gold}1\x1b[0m/{white}8\x1b[0m" in colored
 
 
 def test_a_skipped_blind_is_defeated_and_the_next_one_is_select():
@@ -174,37 +174,35 @@ def test_leaving_the_shop_into_a_new_ante_lists_its_blinds():
     engine = build_engine()
     engine.run_command(session, "play 1 2 3 4 5")  # five cards: legal under every boss
     out = "\n".join(render(engine.run_command(session, "leave")))
-    assert "ante 2  phase blind_select" in out
+    assert "Left the shop." in out
     assert "Blinds in Ante 2" in out
     assert "Score at least 800" in out  # Ante 2 white base 800, small blind x1
 
 
 def test_entering_a_blind_shows_its_target_and_the_drawn_hand_without_state():
     _, out = _session("new 42", "select")
-    assert "Score at least 300" in out
-    assert "Round score 0" in out
-    assert any(line.startswith("Hand:  ") for line in out)
+    assert "Small Blind · Score at least 300 · Reward: $$$" in out
+    assert any(line.startswith("Round Score 0") for line in out)
+    assert "Hand" in out and any(line.split()[:3] == ["1", "2", "3"] for line in out)
 
 
 def test_in_a_blind_the_status_shows_score_target_and_reward_without_a_plus():
     _, out = _session("new 42", "select", "state")
-    assert "Score at least 300" in out
-    assert "Reward: $$$" in out
-    assert "Round score 0" in out
-    assert "Reward: $$$+" not in out
+    assert "Small Blind · Score at least 300 · Reward: $$$" in out
+    assert any(line.startswith("Round Score 0") for line in out)
+    assert not any("$$$+" in line for line in out)
 
 
 def test_the_sidebar_shows_hands_and_discards_once_a_blind_is_played():
     session, _ = _session("new 42", "select")
     side = _side(session.state)
-    assert "Hands 4" in side and "Discards 3" in side
-    assert "Money $4" in side and "Ante 1/8" in side and "Round 1" in side
+    assert side == "Money $4 · Hands 4 · Discards 3 · Ante 1/8 · Round 1"
 
 
 def test_the_round_number_goes_up_when_a_blind_is_entered():
     session, _ = _session("new 42")
     side = _side(session.state)
-    assert "Ante 1/8" in side and "Round 1" in side  # before entering: the next blind's number
+    assert "Ante 1/8" in side and "Round 1" in side
     engine = build_engine()
     engine.run_command(session, "select")
     assert session.state.round_number == 1

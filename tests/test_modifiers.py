@@ -103,15 +103,20 @@ def test_deck_lists_the_cards_left_by_suit():
     engine.run_command(session, "new 42")
     engine.run_command(session, "select")
     plain = "\n".join(render(engine.run_command(session, "deck")))
-    assert plain.splitlines()[0] == "Deck: 44 cards left"
+    assert plain.splitlines()[0] == "Deck 44 left to draw of 52 (deck all: the whole deck)"
     assert len(plain.splitlines()) == 5  # header plus the four suits, each with cards left
     assert "♠" in plain and "x" in plain
 
 
-def test_deck_needs_a_blind():
+def test_deck_outside_a_blind_and_deck_all_show_the_whole_deck():
     session = Session(store=STORE)
     engine = build_engine()
     engine.run_command(session, "new 42")
     session.state = replace(session.state, round=None)
-    out = "\n".join(render(engine.run_command(session, "deck")))
-    assert out == "error: the deck is shown during a blind"
+    out = render(engine.run_command(session, "deck"))
+    assert out[0] == "Deck 52 playing cards in the run"
+    engine.run_command(session, "new 42")
+    engine.run_command(session, "select")
+    out = render(engine.run_command(session, "deck all"))
+    assert out[:2] == ["Deck 52 playing cards in the run", "  Draw pile 44, hand 8, discarded 0"]
+    assert "Error" in "\n".join(render(engine.run_command(session, "deck x")))

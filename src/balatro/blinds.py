@@ -54,6 +54,7 @@ def target_chips(
     The base comes from antes.yaml, in the column for the stake: White, Green (Green Stake and
     up to Purple) or Purple (Purple Stake and up). Stakes scale the requirement; they do not add.
     """
+    ante = max(ante, 0)  # antes.yaml's row 0 stands for "0 and lower" (Hieroglyph, Petroglyph)
     if ante not in store.antes:
         raise ValueError(f"ante {ante} is outside the content table")
     if boss_id is not None:
@@ -84,7 +85,7 @@ def boss_pool(store: ContentStore, ante: int) -> tuple[BlindDef, ...]:
         for b in store.blinds.values()
         if b.kind == BlindKind.BOSS.value
         and b.showdown == showdown_ante
-        and (showdown_ante or b.min_ante is None or b.min_ante <= ante)
+        and (showdown_ante or b.min_ante is None or b.min_ante <= max(ante, 1))
     ]
     return tuple(sorted(pool, key=lambda b: b.id))
 

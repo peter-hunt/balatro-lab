@@ -186,11 +186,19 @@ def test_hieroglyph_lowers_the_ante_and_the_hands_per_round():
     assert state.ante_boss is not None
 
 
-def test_hieroglyph_at_ante_one_keeps_the_ante_and_still_takes_a_hand():
+def test_hieroglyph_at_ante_one_reaches_ante_zero_and_minus_one():
+    """Wiki, Hieroglyph: ante 0 (and -1 with Petroglyph) is reachable; targets use row 0."""
+    from balatro import blinds
+    from balatro.enums import BlindKind
+
     state = replace(started_run(1, STORE), phase=Phase.SHOP)
     state = purchase_voucher(state, STORE, "hieroglyph")
-    assert state.ante == 1
+    assert state.ante == 0
     assert state.rules.hands_per_round == 3
+    lower = replace(state, ante=-1)
+    for ante in (0, -1):
+        assert blinds.target_chips(STORE, ante, BlindKind.SMALL, "white", None) == 100
+    assert blinds.boss_pool(STORE, lower.ante) == blinds.boss_pool(STORE, 1)
 
 
 def test_petroglyph_is_refused_until_unlocks_are_tracked():

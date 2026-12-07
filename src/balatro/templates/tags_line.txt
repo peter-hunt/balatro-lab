@@ -4,4 +4,4 @@
 #           Tags are gained by skipping a Small or Big Blind. Immediate tags (such as Economy
 #           Tag) are applied on gain and do not stay in this list. Tags that are not implemented
 #           yet are still listed.
-Tags: [tags]
+<dim>Tags</dim> [tags]

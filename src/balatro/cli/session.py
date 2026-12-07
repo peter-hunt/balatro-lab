@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import functools
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from pathlib import Path
 from typing import Any, TypeVar
 
 from balatro.actions import (
@@ -67,6 +68,36 @@ class Session:
     state: RunState | None = None
     seed: int | None = None
     history: list[Action] = field(default_factory=list)
+    profile_path: Path | None = None  # None: no profile (replay, sim, tests)
+    # How the CLI orders the held cards: "rank", "suit" or "off" (keep the engine's order).
+    # A display convenience only: the engine never sorts, so training runs see the unsorted hand.
+    sort_mode: str = "rank"
+    # `quickbuy on`: a bare number in the shop buys that slot. Off by default, since it spends.
+    quick_buy: bool = False
+    # The states before each action, newest last, for `undo` (a lab tool, not a game rule).
+    undo_stack: list[RunState] = field(default_factory=list)
+
+
+UNDO_LIMIT = 100
+
+
+_KIND_WORDS: dict[str, str] = {
+    **dict.fromkeys(("j", "joker", "jokers"), "joker"),
+    **dict.fromkeys(("c", "con", "cons", "consumable", "consumables"), "consumable"),
+}
+
+
+def kind_word(word: str, verb: str, extra: Sequence[str] = ()) -> str:
+    """A joker/consumable word as typed (j, joker, c, con, consumable...) as "joker" or
+    "consumable". Words in `extra` (view's shop, pack, card, deck) pass through as they are."""
+    w = word.lower()
+    if w in extra:
+        return w
+    if w in _KIND_WORDS:
+        return _KIND_WORDS[w]
+    words = ["joker (j)", "consumable (c)", *extra]
+    choices = f"{', '.join(words[:-1])} or {words[-1]}"
+    raise CommandError(f"{verb} what? Expected {choices}, got {word!r}")
 
 
 def card_label(card: Card) -> str:
@@ -85,8 +116,16 @@ def parse_card(text: str) -> Card:
 
 
 def _positions(indices: Sequence[int]) -> list[str]:
-    """Hand positions as the player types and sees them: counted from 1."""
+    """Positions as the player types and sees them: counted from 1. The engine counts from 0."""
     return [str(i + 1) for i in indices]
+
+
+def _index(value: int, what: str = "position") -> int:
+    """A number the player typed (counted from 1) as the engine's 0-based index. Zero and
+    negatives are errors, never Python's wrap-around indexing."""
+    if value < 1:
+        raise CommandError(f"{what} numbers count from 1, got {value}")
+    return value - 1
 
 
 def describe(action: Action) -> str:
@@ -101,11 +140,11 @@ def describe(action: Action) -> str:
         case RerollBoss():
             return "reroll boss"
         case BuyOffer(slot):
-            return f"buy {slot}"
+            return f"buy {slot + 1}"
         case OpenPack(slot):
-            return f"open {slot}"
+            return f"open {slot + 1}"
         case PickPackItem(choice, targets):
-            return " ".join(["pick", str(choice), *_positions(targets)])
+            return " ".join(["pick", str(choice + 1), *_positions(targets)])
         case SkipPack():
             return "skip"
         case Reroll():
@@ -113,15 +152,15 @@ def describe(action: Action) -> str:
         case LeaveShop():
             return "leave"
         case SellJoker(slot):
-            return f"sell {slot}"
+            return f"sell {slot + 1}"
         case SellConsumable(slot):
-            return f"sell consumable {slot}"
+            return f"sell consumable {slot + 1}"
         case UseConsumable(slot, targets):
-            return " ".join(["use", str(slot), *_positions(targets)])
+            return " ".join(["use", str(slot + 1), *_positions(targets)])
         case MoveJoker(src, dst):
-            return f"move joker {src} {dst}"
+            return f"move joker {src + 1} {dst + 1}"
         case MoveConsumable(src, dst):
-            return f"move consumable {src} {dst}"
+            return f"move consumable {src + 1} {dst + 1}"
     raise TypeError(f"no description for {action!r}")
 
 
@@ -214,22 +253,26 @@ def _lookup_deck(store: ContentStore, word: str) -> str:
     for d in store.decks.values():
         if _word_matches(word, d.id, d.name):
             return d.id
-    raise CommandError(f"unknown deck {word!r}. List them with: decks")
+    raise CommandError(f"unknown deck {word!r}. List them with: difficulty")
 
 
 def _lookup_stake(store: ContentStore, word: str) -> str:
     for s in store.stakes.values():
         if _word_matches(word, s.id, s.name):
             return s.id
-    raise CommandError(f"unknown stake {word!r}. List them with: stakes")
+    raise CommandError(f"unknown stake {word!r}. List them with: difficulty")
 
 
 def _hand_targets(values: Sequence[int | None]) -> tuple[int, ...]:
     """Hand positions typed by the player, counted from 1, as the 0-based indices of the engine."""
-    return tuple(v - 1 for v in _collect(values))
+    return tuple(_index(v, "hand position") for v in _collect(values))
 
 
-def _hand_indices(ctx: Session, values: Sequence[int | None]) -> tuple[int, ...]:
+def _hand_indices(
+    ctx: Session, values: Sequence[int | None], *, ordered: bool = False
+) -> tuple[int, ...]:
+    """Hand positions as 0-based indices. `ordered` keeps the order typed (a play's cards trigger
+    in that order); otherwise they are sorted (a discard has no order)."""
     indices = _hand_targets(values)
     if not indices:
         raise CommandError("give at least one hand position")
@@ -238,8 +281,35 @@ def _hand_indices(ctx: Session, values: Sequence[int | None]) -> tuple[int, ...]
     if len(set(indices)) != len(indices):
         raise CommandError("a position was given twice")
     round_ = _require_run(ctx).round
-    hand_size = len(round_.hand) if round_ is not None else 0
+    if round_ is None:
+        raise CommandError("Cards are played and discarded during a blind")
+    hand_size = len(round_.hand)
     for i in indices:
         if not 0 <= i < hand_size:
             raise CommandError(f"no card at hand position {i + 1} (the hand has {hand_size})")
-    return tuple(sorted(indices))
+    return indices if ordered else tuple(sorted(indices))
+
+
+SORT_MODES = ("rank", "suit", "off")
+_SUIT_ORDER = {Suit.SPADES: 0, Suit.HEARTS: 1, Suit.CLUBS: 2, Suit.DIAMONDS: 3}
+
+
+def _sort_key(card: Card, mode: str) -> tuple[int, ...]:
+    """Rank mode: high to low, Stone cards last, ties by suit. Suit mode: by suit, then rank."""
+    rank = 0 if card.is_stone() else -card.rank.value
+    suit = _SUIT_ORDER[card.suit]
+    return (int(card.is_stone()), rank, suit) if mode == "rank" else (suit, rank)
+
+
+def sort_hand(state: RunState, mode: str) -> RunState:
+    """The state with the held cards (and an open pack's hand) in the CLI's order. Mode "off"
+    leaves the engine's order. The sort is stable, so equal cards keep their order."""
+    if mode == "off":
+        return state
+    if state.round is not None:
+        hand = tuple(sorted(state.round.hand, key=lambda c: _sort_key(c, mode)))
+        state = replace(state, round=replace(state.round, hand=hand))
+    if state.pack is not None and state.pack.hand:
+        pack_hand = tuple(sorted(state.pack.hand, key=lambda c: _sort_key(c, mode)))
+        state = replace(state, pack=replace(state.pack, hand=pack_hand))
+    return state

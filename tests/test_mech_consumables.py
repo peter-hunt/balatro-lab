@@ -9,10 +9,11 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from balatro import consumables, joker_destruction, joker_state
+from balatro import consumables
 from balatro.actions import PlayCards, SelectBlind, UseConsumable
 from balatro.content.loader import load_content
 from balatro.engine import apply_fire, legal_actions, new_run, step
+from balatro.joker_classes import destruction_jokers, scaling_jokers
 from balatro.jokers import JOKER_CLASSES, RANDOM_TAROT, FireResult, make_joker
 from balatro.rng import RngState
 from tests.helpers import card, started_run
@@ -47,8 +48,8 @@ def _rarity(joker_id: str) -> str:
 
 def test_spectral_pool_for_jokers_is_every_spectral_but_soul_and_black_hole():
     expected = set(STORE.spectrals) - {"the_soul", "black_hole"}
-    assert set(joker_destruction.SPECTRAL_POOL) == expected
-    assert len(joker_destruction.SPECTRAL_POOL) == len(set(joker_destruction.SPECTRAL_POOL))
+    assert set(destruction_jokers.SPECTRAL_POOL) == expected
+    assert len(destruction_jokers.SPECTRAL_POOL) == len(set(destruction_jokers.SPECTRAL_POOL))
 
 
 def test_new_consumable_effects_are_implemented():
@@ -262,7 +263,7 @@ def test_riff_raff_creates_two_common_jokers_chosen_from_the_seed():
         new = [j.id for j in out.jokers[1:]]
         assert len(new) == 2
         for jid in new:
-            assert jid in joker_destruction.COMMON_JOKERS and jid in JOKER_CLASSES
+            assert jid in destruction_jokers.COMMON_JOKERS and jid in JOKER_CLASSES
         created.update(new)
         assert step(state, STORE, SelectBlind()).state == out
     assert len(created) > 2
@@ -275,7 +276,7 @@ def test_seance_creates_a_random_spectral_on_a_straight_flush():
         state = _with_hand(state, "AH", "KH", "QH", "JH", "10H", "2C", "3C", "4C")
         out = step(state, STORE, PlayCards(indices=(0, 1, 2, 3, 4))).state
         assert len(out.consumables) == 1
-        assert out.consumables[0] in joker_destruction.SPECTRAL_POOL
+        assert out.consumables[0] in destruction_jokers.SPECTRAL_POOL
         created.add(out.consumables[0])
         again = step(state, STORE, PlayCards(indices=(0, 1, 2, 3, 4))).state
         assert again == out
@@ -286,7 +287,7 @@ def test_sixth_sense_destroys_the_six_and_creates_a_seeded_spectral():
     state = _with(started_run(4, STORE), jokers=(make_joker("sixth_sense"),))
     state = _with_hand(state, "6H", "2C", "3C", "4C", "5D", "7S", "8S", "9S")
     out = step(state, STORE, PlayCards(indices=(0,))).state
-    assert out.consumables[0] in joker_destruction.SPECTRAL_POOL
+    assert out.consumables[0] in destruction_jokers.SPECTRAL_POOL
     assert len(out.deck_cards) == len(state.deck_cards) - 1  # the single 6 leaves the deck
     assert step(state, STORE, PlayCards(indices=(0,))).state == out
 
@@ -297,13 +298,13 @@ def test_invisible_joker_copies_a_random_joker_from_the_seed():
     copied = set()
     for seed in SEEDS:
         state = replace(new_run(seed, STORE), jokers=remaining)
-        out = joker_state.duplicate_on_sell(state, STORE, sold)
+        out = scaling_jokers.duplicate_on_sell(state, STORE, sold)
         assert len(out.jokers) == 3
         copy = out.jokers[-1]
         assert copy.id in {"joker", "ride_the_bus"}
         assert copy.edition != "negative"
         copied.add(copy.id)
-        assert joker_state.duplicate_on_sell(state, STORE, sold) == out
+        assert scaling_jokers.duplicate_on_sell(state, STORE, sold) == out
     assert copied == {"joker", "ride_the_bus"}
 
 
@@ -352,3 +353,28 @@ def test_seeded_picks_do_not_depend_on_the_stream_position_of_other_streams():
     assert out_a.jokers[0].id == out_b.jokers[0].id
 
 
+
+
+def test_wraith_with_every_rare_owned_creates_the_plain_joker():
+    """Wiki, Wraith: with all Rare jokers held (no Showman) the fallback is the plain Joker."""
+    rares = [j for j in STORE.jokers if _rarity(j) == "rare" and j in JOKER_CLASSES]
+    state = _with(started_run(3, STORE), consumables=("wraith",), jokers=())
+    state = replace(state, jokers=tuple(make_joker(r) for r in rares), rules=replace(
+        state.rules, joker_slots=len(rares) + 1))
+    out = _use(state)
+    assert out.jokers[-1].id == "joker"
+
+
+def test_perkeo_copy_is_negative_and_adds_a_consumable_slot_while_held():
+    from balatro.state import consumable_capacity, consumable_negatives
+
+    state = _with(started_run(3, STORE), consumables=("the_fool", "the_hermit"))
+    assert len(state.consumables) == state.rules.consumable_slots
+    out = apply_fire(
+        state,
+        STORE,
+        FireResult(jokers=(), money=0, entries=(), negative_consumables=("the_fool",)),
+    )
+    assert len(out.consumables) == 3 and consumable_negatives(out) == (False, False, True)
+    assert consumable_capacity(out) == state.rules.consumable_slots + 1
+    assert consumables.has_room(out) is False  # 3 held, 3 slots

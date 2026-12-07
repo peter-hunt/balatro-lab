@@ -26,7 +26,7 @@ A consumable is an action, not a hook, so it draws directly (as the tarots do) r
 group seed. The wiki names no stream, so the keys are the engine's choice:
   wheel_hit (1 in 4, weights 3:1), wheel_joker (uniform over unedited jokers), wheel_edition
   (Foil 50, Holographic 35, Polychrome 15), judgement_rarity (70 / 25 / 5), judgement_joker,
-  wraith_joker (Rare, then Common if every Rare is owned), soul_joker (Legendary), ankh_copy,
+  wraith_joker (Rare; the plain Joker if every Rare is owned), soul_joker (Legendary), ankh_copy,
   hex_recipient, ectoplasm_joker (uniform over unedited jokers).
 """
 from __future__ import annotations
@@ -43,7 +43,13 @@ from balatro.enums import ConsumableKind, HandType, Rank, Suit
 from balatro.jokers import JOKER_CLASSES, NEGATIVE, JokerInstance, joker_slots_total, make_joker
 from balatro.rng import stream_key
 from balatro.scoring import HandLevel
-from balatro.state import RunState, consumable_bonuses, require_round
+from balatro.state import (
+    RunState,
+    consumable_bonuses,
+    consumable_capacity,
+    consumable_negatives,
+    require_round,
+)
 
 # Planet effect keys with an implementation. apply_planet dispatches on the planet's hand, so
 # every planet's effect key is this one; the loader treats it as implemented.
@@ -171,7 +177,7 @@ def planet_unlocked(state: RunState, planet: PlanetDef) -> bool:
 
 
 def has_room(state: RunState) -> bool:
-    return len(state.consumables) < state.rules.consumable_slots
+    return len(state.consumables) < consumable_capacity(state)
 
 
 # --- hand helpers ---------------------------------------------------------------------------
@@ -193,16 +199,44 @@ def _master_replace(deck_cards: tuple[Card, ...], old: Card, new: Card | None) -
     return deck_cards
 
 
-def _set_hand(state: RunState, updates: dict[int, Card]) -> RunState:
-    """Replace hand cards at the given positions, and the matching cards in the run's deck."""
+def _set_hand(
+    state: RunState, updates: dict[int, Card], *, copies: dict[int, Card] | None = None
+) -> RunState:
+    """Replace hand cards at the given positions, and the matching cards in the run's deck.
+
+    The Pillar's "played this ante" mark follows the card (wiki, The_Pillar): it survives a change
+    of rank, suit, edition or seal and is lost when the enhancement changes. `copies` maps a
+    position to the card it was copied from (Death): the new card takes that card's mark."""
     if state.round is None:
         raise RuntimeError("invariant: state.round is None")
     hand = list(state.round.hand)
     deck_cards = state.deck_cards
+    ante_played = state.ante_played
     for pos, new in updates.items():
+        old = _plain(hand[pos])
+        if copies is not None and pos in copies:
+            marked = _plain(copies[pos]) in ante_played
+        else:
+            marked = old in ante_played and old.enhancement == new.enhancement
+            if old in ante_played:
+                ante_played = _without_one(ante_played, old)
+        if copies is not None and pos in copies and old in ante_played:
+            ante_played = _without_one(ante_played, old)
+        if marked:
+            ante_played = ante_played + (_plain(new),)
         deck_cards = _master_replace(deck_cards, hand[pos], new)
         hand[pos] = new
-    return replace(state, deck_cards=deck_cards, round=replace(state.round, hand=tuple(hand)))
+    return replace(
+        state,
+        deck_cards=deck_cards,
+        ante_played=ante_played,
+        round=replace(state.round, hand=tuple(hand)),
+    )
+
+
+def _without_one(cards: tuple[Card, ...], card: Card) -> tuple[Card, ...]:
+    index = cards.index(card)
+    return cards[:index] + cards[index + 1 :]
 
 
 def _remove_hand(state: RunState, positions: tuple[int, ...]) -> RunState:
@@ -310,6 +344,23 @@ def purple_seal_tarots(
     return state
 
 
+def blue_seal_planets(state: RunState, store: ContentStore) -> RunState:
+    """Blue Seal: when a round is won, each Blue-sealed card still held in hand creates the Planet
+    of the round's last played hand, while a consumable slot is free (wiki: Blue_Seal; Planet
+    gates do not apply, since that hand type was just played)."""
+    r = state.round
+    if r is None or not r.hand_types:
+        return state
+    last = r.hand_types[-1].value
+    planet = next((pid for pid in sorted(store.planets) if store.planets[pid].hand == last), None)
+    if planet is None:
+        return state
+    for card in r.hand:
+        if card.seal == "blue" and has_room(state):
+            state = replace(state, consumables=state.consumables + (planet,))
+    return state
+
+
 def _create_planets(state: RunState, store: ContentStore) -> RunState:
     ids = sorted(p for p in store.planets if planet_unlocked(state, store.planets[p]))
     if not ids:
@@ -373,6 +424,7 @@ def _death(state: RunState, targets: tuple[int, ...]) -> RunState:
     left, right = sorted(targets)
     source = require_round(state).hand[right]
     target = require_round(state).hand[left]
+    # The copy is debuffed when the source is (wiki, Death), and takes its Pillar mark.
     copy = replace(
         target,
         rank=source.rank,
@@ -380,8 +432,9 @@ def _death(state: RunState, targets: tuple[int, ...]) -> RunState:
         enhancement=source.enhancement,
         edition=source.edition,
         seal=source.seal,
+        debuffed=source.debuffed,
     )
-    return _set_hand(state, {left: copy})
+    return _set_hand(state, {left: copy}, copies={left: source})
 
 
 # --- spectrals ------------------------------------------------------------------------------
@@ -472,7 +525,10 @@ def _immolate(state: RunState, store: ContentStore) -> RunState:
 
 def _copy_selected(state: RunState, targets: tuple[int, ...]) -> RunState:
     card = require_round(state).hand[targets[0]]
-    return _add_hand(state, [replace(card, debuffed=False), replace(card, debuffed=False)])
+    # Cryptid: both copies are debuffed when the card is, and carry its Pillar mark (wiki).
+    if _plain(card) in state.ante_played:
+        state = replace(state, ante_played=state.ante_played + (_plain(card),) * 2)
+    return _add_hand(state, [replace(card), replace(card)])
 
 
 def _random_edition(state: RunState, targets: tuple[int, ...]) -> RunState:
@@ -539,7 +595,9 @@ def _copy_of(source: JokerInstance) -> JokerInstance:
     )
 
 
-def _joker_pool(store: ContentStore, rarity: str, excluded: set[str]) -> list[str]:
+def _joker_pool(
+    store: ContentStore, rarity: str, excluded: set[str], *, extinct: bool = False
+) -> list[str]:
     """Implemented jokers of one rarity, in content order. Legendary jokers are not in the shop
     pool (they have no shop cost), so they are listed here directly."""
     from balatro import shop  # deferred: shop imports this module
@@ -547,28 +605,32 @@ def _joker_pool(store: ContentStore, rarity: str, excluded: set[str]) -> list[st
     if rarity == "legendary":
         ids = [jid for jid in store.jokers if store.jokers[jid].rarity == rarity]
     else:
-        ids = shop.joker_pool(store, rarity, set())
+        ids = shop.joker_pool(store, rarity, set(), extinct=extinct)
     return [jid for jid in ids if jid in JOKER_CLASSES and jid not in excluded]
 
 
 def _create_joker(
     state: RunState, store: ContentStore, rarities: tuple[str, ...], key: str
 ) -> RunState:
-    """Create one joker into a free joker slot. The first rarity with a joker not owned is used
-    (wiki: Wraith falls back to Common when every Rare is owned). When nothing is left unowned, a
-    duplicate of the first rarity's pool is created. Nothing happens with no room."""
+    """Create one joker into a free joker slot. Jokers already owned are skipped unless Showman is
+    held. When no joker of the rarity is left, the plain Joker is created (wiki, Wraith; the shop
+    does the same); for Legendary, with none left unowned, a duplicate. Nothing happens with no
+    room. Gros Michel and Cavendish follow the run's extinction flag."""
+    from balatro import shop  # deferred: shop imports this module
+
     if not _joker_room(state):
         return state
-    owned = {joker.id for joker in state.jokers}
+    owned = set() if shop.passive_mods(state, store).showman else {j.id for j in state.jokers}
+    extinct = state.gros_michel_extinct
     pool: list[str] = []
     for rarity in rarities:
-        pool = _joker_pool(store, rarity, owned)
+        pool = _joker_pool(store, rarity, owned, extinct=extinct)
         if pool:
             break
+    if not pool and rarities[-1] == "legendary":
+        pool = _joker_pool(store, "legendary", set(), extinct=extinct)
     if not pool:
-        pool = _joker_pool(store, rarities[0], set())
-    if not pool:
-        return state
+        pool = ["joker"]
     index, state = _draw(state, stream_key(key, ante=state.ante), len(pool))
     return replace(state, jokers=state.jokers + (make_joker(pool[index]),))
 
@@ -608,9 +670,10 @@ def _judgement(state: RunState, store: ContentStore) -> RunState:
 
 
 def _wraith(state: RunState, store: ContentStore) -> RunState:
-    """Money is set to $0 (debt too), then a Rare Joker is created if there is room."""
+    """Money is set to $0 (debt too), then a Rare Joker is created if there is room. With every
+    Rare owned (and no Showman) the plain Joker is created (wiki, Wraith)."""
     state = replace(state, money=0)
-    return _create_joker(state, store, ("rare", "common"), "wraith_joker")
+    return _create_joker(state, store, ("rare",), "wraith_joker")
 
 
 def _the_soul(state: RunState, store: ContentStore) -> RunState:
@@ -776,8 +839,12 @@ def use_from_slot(
     item_id = state.consumables[slot]
     remaining = state.consumables[:slot] + state.consumables[slot + 1 :]
     bonus = consumable_bonuses(state)  # the used item's sell bonus leaves with it
+    flags = consumable_negatives(state)
     gone = replace(
-        state, consumables=remaining, consumable_sell_bonus=bonus[:slot] + bonus[slot + 1 :]
+        state,
+        consumables=remaining,
+        consumable_sell_bonus=bonus[:slot] + bonus[slot + 1 :],
+        consumable_negative=flags[:slot] + flags[slot + 1 :],
     )
     return use_item(gone, store, item_id, targets)
 

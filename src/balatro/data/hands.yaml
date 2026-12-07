@@ -69,6 +69,7 @@ five_of_a_kind:
   base_mult: 12
   level_chips: 35
   level_mult: 3
+  secret: true
 
 flush_house:
   name: Flush House
@@ -76,6 +77,7 @@ flush_house:
   base_mult: 14
   level_chips: 40
   level_mult: 4
+  secret: true
 
 flush_five:
   name: Flush Five
@@ -83,3 +85,4 @@ flush_five:
   base_mult: 16
   level_chips: 50
   level_mult: 3
+  secret: true

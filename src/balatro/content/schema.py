@@ -29,6 +29,8 @@ class HandDef:
     base_mult: int
     level_chips: int
     level_mult: int
+    # Secret hands are hidden in the hands page until played once in the run.
+    secret: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,6 +52,7 @@ class TarotDef:
     effect: str  # key into the effect registry
     targets: int = 0  # how many hand cards it acts on (the maximum when up_to)
     up_to: bool = False  # "up to N": 1..targets cards may be selected
+    text: str = ""  # what it does, shown by the CLI
 
 
 @dataclass(frozen=True, slots=True)
@@ -180,6 +183,7 @@ class SpectralDef:
     effect: str  # key into the effect registry
     targets: int = 0  # how many hand cards it acts on (the maximum when up_to)
     up_to: bool = False  # "up to N": 1..targets cards may be selected
+    text: str = ""  # what it does, shown by the CLI
 
 
 @dataclass(frozen=True, slots=True)

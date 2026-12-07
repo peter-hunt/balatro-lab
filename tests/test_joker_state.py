@@ -6,7 +6,6 @@ from dataclasses import replace
 
 import pytest
 
-from balatro import joker_destruction, joker_state
 from balatro.actions import SelectBlind
 from balatro.content.loader import load_content
 from balatro.engine import (
@@ -19,6 +18,7 @@ from balatro.engine import (
     step,
 )
 from balatro.enums import HandType, Phase
+from balatro.joker_classes import destruction_jokers, scaling_jokers
 from balatro.jokers import (
     JOKER_CLASSES,
     Effect,
@@ -77,9 +77,9 @@ def test_each_joker_in_scope_is_registered_with_its_yaml_id(joker_id):
 def test_pools_hold_only_implemented_consumables_and_common_jokers():
     from balatro import consumables
 
-    for spectral in joker_destruction.SPECTRAL_POOL:
+    for spectral in destruction_jokers.SPECTRAL_POOL:
         assert consumables.implemented(STORE, spectral), spectral
-    for common in joker_destruction.COMMON_JOKERS:
+    for common in destruction_jokers.COMMON_JOKERS:
         assert STORE.jokers[common].rarity == "common", common
 
 
@@ -294,7 +294,7 @@ def test_selling_invisible_joker_before_two_rounds_duplicates_nothing():
 def test_a_duplicate_of_invisible_joker_starts_its_counter_at_zero():
     sold = JokerInstance(id="invisible_joker", counter=2)
     post_sale = replace(new_run(7, STORE), jokers=(JokerInstance(id="invisible_joker", counter=2),))
-    out = joker_state.duplicate_on_sell(post_sale, STORE, sold)
+    out = scaling_jokers.duplicate_on_sell(post_sale, STORE, sold)
     assert ids(out) == ["invisible_joker", "invisible_joker"]
     assert out.jokers[1].counter == 0
 
@@ -373,3 +373,17 @@ def test_round_end_resets_hit_the_road_and_ticks_invisible_joker_through_finish_
     by_id = {j.id: j for j in out.jokers}
     assert by_id["hit_the_road"].counter == 0
     assert by_id["invisible_joker"].counter == 1
+
+
+def test_erosion_counts_below_the_decks_own_starting_size() -> None:
+    full = tuple(card("AS") for _ in range(37))
+    assert joker("erosion").on_independent(
+        ctx(full_deck=full, deck_start_size=40), [], []
+    ) == Effect(mult=12)
+
+
+def test_glass_joker_misses_glass_destroyed_by_a_spectral_card():
+    glass = replace(card("KS"), enhancement="glass")
+    j = joker("glass_joker")
+    assert j.on_card_destroyed(ctx(), glass) == Effect(counter=1)
+    assert j.on_card_destroyed(ctx(destroyed_by_spectral=True), glass) is None

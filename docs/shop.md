@@ -1,6 +1,6 @@
 # Shop reference
 
-One place for everything the shop needs: what it offers, how items are chosen, what they cost, and what the engine still has to build. Companion to [design.md](design.md) (the `SHOP` phase) and [mechanism_questions.md](mechanism_questions.md) (open question 26 and 28).
+One place for everything the shop needs: what it offers, how items are chosen, what they cost, and what the engine still has to build. Companion to [design.md](design.md) (the `SHOP` phase) and [mechanism_questions.md](mechanism_questions.md) (open questions 26 and 28; Q30 to Q39 and Q63 and Q64 are answered in design.md section 17).
 
 Sources:
 
@@ -203,7 +203,7 @@ Implemented in `src/balatro/shop.py`, `packs.py`, `vouchers.py`, with data in `s
 | Prices | `shop.offer_price`, `sell_value` | Round half down, minimum $1. Clearance Sale 0.75 and Liquidation 0.5 apply to every shop price, sell values included. |
 | Reroll | `shop.reroll`, `reroll_cost_base` | $5, +$1 per reroll, reset per shop. Surplus and Glut take $2 each off the start. Replaces random slots only. |
 | Buying | `shop.buy`, `can_buy` | Joker (needs room and an implemented class), planet, tarot or spectral (needs a consumable slot), voucher. |
-| Selling | `shop.sell_joker`, `sell_price`, `sell_value`, `sell_values` | Half the discounted shop price (edition and Rental included), rounded down, minimum $1, plus the sell bonus (Egg, Gift Card; not discounted). `sell_values` feeds the jokers' hooks (Swashbuckler, Ceremonial Dagger). `inspect joker` shows the steps. A Legendary sells for half of $20. |
+| Selling | `shop.sell_joker`, `sell_price`, `sell_value`, `sell_values` | Half the discounted shop price (edition and Rental included), rounded down, minimum $1, plus the sell bonus (Egg, Gift Card; not discounted). `sell_values` feeds the jokers' hooks (Swashbuckler, Ceremonial Dagger). `view joker` shows the steps. A Legendary sells for half of $20. |
 | Booster packs | `packs.open_pack`, `pick_pack_item`, `skip_pack` | Opening pays and empties the slot. Picks come from `packs.yaml`. Mega packs take two picks. The first shop has a Normal Buffoon Pack in its first pack slot. Standard packs offer random playing cards, and a taken card joins the run's deck (`PickPackItem`, `deck_cards`). |
 | Overstock Plus restock | `shop._restock_random` | After a random card is bought, every empty random card slot is refilled. Packs and the voucher are not refilled. |
 | Planet picks | `consumables.apply_planet` | Raises the hand's level by its per-level chips and mult from `hands.yaml`. |
@@ -211,7 +211,7 @@ Implemented in `src/balatro/shop.py`, `packs.py`, `vouchers.py`, with data in `s
 
 Starting vouchers from a deck are bought when the run starts, so their rule changes apply (for example the Magic deck's Crystal Ball adds a consumable slot).
 
-Round-end money (blind reward, unused hands, Gold card pay, interest) is paid by the stages in `economy.py`, so money does grow with play. Not implemented, and why each is listed in section 8: tarots and spectrals that need jokers, Magic Trick playing cards in the shop itself, and shop and pack tags. A pack's tarot or spectral choice that needs hand cards cannot be picked in the shop, because the shop has no hand (section 8).
+Round-end money (blind reward, unused hands, Gold card pay, interest) is paid by the stages in `economy.py`, so money does grow with play. A pack's tarot or spectral choice that needs hand cards cannot be picked in the shop, because the shop has no hand (section 8).
 
 ## 8. Still open
 
@@ -257,8 +257,8 @@ Vouchers (all 32 are in `data/vouchers.yaml`):
 
 Decks:
 
-- Ghost: Spectrals join the shop's random slots (`shop._card_weights`, weight 2). Not done: the starting Hex is not implemented (`consumables.implemented` is false), so a Ghost run starts with a Hex it cannot use. Spectrals in the shop include unimplemented ones, and `shop.can_buy` does not check that for consumables (existing behaviour).
+- Ghost: Spectrals join the shop's random slots (`shop._card_weights`, weight 2). Hex and every other spectral now have code.
 - Anaglyph: a Double Tag after each Boss Blind (`decks.boss_defeated`, called in `engine._finish_round`). The Double Tag is held and copies the next tag gained (M6 mechanism).
 - The deck loader no longer warns for any deck effect.
 
-Stakes (verified in the shop with `tests/test_vouchers_m7.py`, 40 seeds): White offers no stickers; Black offers Eternal; Orange adds Perishable; Gold adds Rental. Offers with these stickers are generated, but no stickered joker has a code class yet, so none of them can be bought. Stake unlocks (Q29) are not implemented.
+Stakes (verified in the shop with `tests/test_vouchers_m7.py`, 40 seeds): White offers no stickers; Black offers Eternal; Orange adds Perishable; Gold adds Rental. Stickered offers are bought like any other (all jokers have code); checked end to end with the greedy policy on every stake, 2026-12-05. Stake unlocks (Q29) are not implemented.

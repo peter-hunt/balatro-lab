@@ -1,8 +1,9 @@
 """Terminal styling. Text marks colored spans explicitly as <key>...</key>.
 
-Keys come from data/colors.yaml. There is no automatic coloring: a span is colored only where
-the text says so. Nested spans are not supported. With color off (piped output, NO_COLOR,
-replay transcripts) the tags are removed and the text is left plain.
+Keys come from data/colors.yaml. A pill value may end in " padded": its text gets a space
+inside each end in color output, and none in plain output. There is no automatic coloring: a
+span is colored only where the text says so. Nested spans are not supported. With color off
+(piped output, NO_COLOR, replay transcripts) the tags are removed and the text is left plain.
 """
 from __future__ import annotations
 
@@ -29,9 +30,14 @@ def _rgb(hex_color: str) -> tuple[int, int, int]:
     return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
 
 
+def _padded(value: str) -> bool:
+    """A pill value ending in " padded" gets a space inside each end of the pill, in color only."""
+    return value.endswith(" padded")
+
+
 def _sgr(value: str) -> str:
     """ANSI codes for a palette value: "#hex" (text color) or "#text on #background" (a pill)."""
-    fg, _, bg = value.partition(" on ")
+    fg, _, bg = value.removesuffix(" padded").partition(" on ")
     r, g, b = _rgb(fg)
     codes = f"\x1b[38;2;{r};{g};{b}m"
     if bg:
@@ -71,6 +77,7 @@ def style(text: str, color: bool) -> str:
             return m.group(0)
         if not color:
             return ""
-        return _RESET if m.group(1) else _sgr(known[key])
+        pad = " " if _padded(known[key]) else ""
+        return pad + _RESET if m.group(1) else _sgr(known[key]) + pad
 
     return _TAG.sub(replace, text)

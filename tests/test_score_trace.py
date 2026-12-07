@@ -87,3 +87,27 @@ def test_copied_jokers_and_repeats_are_marked(monkeypatch):
     lines = _trace(cards("10H", "10S"), [], [make_joker("blueprint"), make_joker("probe")], store)
     assert any("Probe (copied)" in line for line in lines)
     assert any("(retrigger 1): repeats" in line for line in lines)
+
+
+def test_lucky_money_and_gold_seal_show_as_one_money_line(monkeypatch):
+    """A Lucky Card that pays its $20 with a Gold Seal shows one line, +$23, not +$20 and +$3."""
+    from balatro import scoring
+
+    real = scoring._card_chance
+    monkeypatch.setattr(
+        scoring, "_card_chance", lambda ctx, key, n: "lucky|money" in key or real(ctx, key, n)
+    )
+    played = [card("KS", enhancement="lucky", seal="gold")]
+    lines = _trace(played, [], [])
+    money = [line for line in lines if "$" in line]
+    assert len(money) == 1
+    assert "Lucky + Gold seal" in money[0] and "+$23" in money[0]
+
+
+def test_gold_seal_alone_keeps_its_own_line(monkeypatch):
+    from balatro import scoring
+
+    monkeypatch.setattr(scoring, "_card_chance", lambda ctx, key, n: False)
+    played = [card("KS", enhancement="lucky", seal="gold")]
+    money = [line for line in _trace(played, [], []) if "$" in line]
+    assert len(money) == 1 and "Gold seal" in money[0] and "+$3" in money[0]

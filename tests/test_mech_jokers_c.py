@@ -6,10 +6,11 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from balatro import blinds, bosses, engine, joker_mech_c, shop
+from balatro import blinds, bosses, engine, run_setup, shop
 from balatro.actions import LeaveShop, SelectBlind, SellJoker
 from balatro.content.loader import load_content
 from balatro.enums import BlindKind, HandType, Phase, Suit
+from balatro.joker_classes import special_jokers
 from balatro.jokers import (
     Effect,
     FireResult,
@@ -51,6 +52,13 @@ def test_diet_cola_sale_creates_a_double_tag() -> None:
     assert step.state.jokers == ()
 
 
+def test_selling_a_blueprint_that_copies_diet_cola_creates_a_double_tag() -> None:
+    state = replace(_shop_state(), jokers=_owned("blueprint", "diet_cola"))
+    step = engine.step(state, STORE, SellJoker(0))
+    assert "double_tag" in step.state.tags
+    assert len(step.state.jokers) == 1
+
+
 def test_luchador_sold_in_the_shop_does_nothing_to_a_finished_round() -> None:
     state = replace(_shop_state(), jokers=_owned("luchador"))
     step = engine.step(state, STORE, SellJoker(0))
@@ -90,16 +98,16 @@ def test_chicot_disables_the_boss_when_the_round_starts() -> None:
     assert boss_state.round is not None
     assert boss_state.round.boss_disabled is True
     assert boss_state.round.blind.boss_id == "the_wall"
-    assert boss_state.round.blind.target_chips == joker_mech_c.standard_boss_target(
+    assert boss_state.round.blind.target_chips == special_jokers.standard_boss_target(
         STORE, state.ante, state.stake, "the_wall"
     )
 
 
 def test_standard_boss_target_is_two_times_base_except_the_needle() -> None:
     raw_wall = blinds.target_chips(STORE, 1, BlindKind.BOSS, "white", "the_wall")
-    assert joker_mech_c.standard_boss_target(STORE, 1, "white", "the_wall") == raw_wall // 2
+    assert special_jokers.standard_boss_target(STORE, 1, "white", "the_wall") == raw_wall // 2
     needle = blinds.target_chips(STORE, 1, BlindKind.BOSS, "white", "the_needle")
-    assert joker_mech_c.standard_boss_target(STORE, 1, "white", "the_needle") == needle
+    assert special_jokers.standard_boss_target(STORE, 1, "white", "the_needle") == needle
 
 
 # --- Yorick and Canio (hook level, run through fire) -----------------------------------------
@@ -297,15 +305,15 @@ def test_castle_suit_follows_the_deck_composition() -> None:
         jokers=_owned("castle"),
         deck_cards=tuple(card(f"{r}H") for r in "23456789") * 1,
     )
-    after, suit = engine._castle_suit(state, BlindKind.SMALL)
-    assert suit is Suit.HEARTS
+    after = run_setup.refresh_round_choices(state, STORE, ante=1, blind=0, redraw=True)
+    assert after.castle_suit is Suit.HEARTS
     assert after.rng is not None
 
 
 def test_castle_suit_is_none_without_castle() -> None:
     state = started_run(10, STORE)
-    _, suit = engine._castle_suit(state, BlindKind.SMALL)
-    assert suit is None
+    after = run_setup.refresh_round_choices(state, STORE, ante=1, blind=0, redraw=True)
+    assert after.castle_suit is None
 
 
 def test_to_do_list_never_picks_an_unplayed_secret_hand() -> None:
@@ -314,8 +322,8 @@ def test_to_do_list_never_picks_an_unplayed_secret_hand() -> None:
         state = replace(
             started_run(seed, STORE), jokers=_owned("to_do_list"), played_hands=frozenset()
         )
-        _, _, hand = engine._round_choices(state, BlindKind.SMALL, STORE)
-        assert hand not in secret
+        after = run_setup.refresh_round_choices(state, STORE, ante=1, blind=0, redraw=True)
+        assert after.todo_hand not in secret
 
 
 def test_to_do_list_can_pick_a_secret_hand_once_it_was_played() -> None:
@@ -326,8 +334,8 @@ def test_to_do_list_can_pick_a_secret_hand_once_it_was_played() -> None:
             jokers=_owned("to_do_list"),
             played_hands=frozenset({HandType.FLUSH_FIVE}),
         )
-        _, _, hand = engine._round_choices(state, BlindKind.SMALL, STORE)
-        picks.add(hand)
+        after = run_setup.refresh_round_choices(state, STORE, ante=1, blind=0, redraw=True)
+        picks.add(after.todo_hand)
     assert HandType.FLUSH_FIVE in picks
 
 

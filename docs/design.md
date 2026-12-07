@@ -4,8 +4,8 @@ Companion to the [README](../README.md). Covers the data-model decision, where g
 
 ## 0. Tenets
 
-1. **The Balatro simulator comes first.** The work is a faithful, deterministic, seedable game engine. The ML side (`src/balatro/rl/`, the `sim` policies, anything that needs numpy or Gymnasium) is deferred: do not design, extend or optimise it for now, and do not let it shape engine decisions. It stays working and tested as it is. Decided 2026-12-05.
-2. **The wiki is the source of truth for rules.** [balatrowiki.org](https://balatrowiki.org) says how the game works; docs here do not copy its text. [mechanism_questions.md](mechanism_questions.md) records only where the engine diverges from the wiki or where the wiki is silent and a ruling was made.
+1. **The Balatro simulator comes first.** The work is a faithful, deterministic, seedable game engine. The ML side (`src/balatro/rl/`, which also holds the `sim` policies and `balatro-ml`, and anything that needs numpy or Gymnasium) is deferred and kept apart: nothing outside `rl/` imports it (checked by `tests/test_layering.py`), and it has its own command and tests (`tests/rl/`). do not design, extend or optimise it for now, and do not let it shape engine decisions. It stays working and tested as it is. Decided 2026-12-05.
+2. **The wiki is the source of truth for rules.** [balatrowiki.org](https://balatrowiki.org) says how the game works; docs here do not copy its text. Answered rulings are in sections 13 and 17 here. [mechanism_questions.md](mechanism_questions.md) lists only what is still open: wiki divergences and deferred items. To read a rule, run `scripts/wiki.sh <Page>`, which prints the live wikitext; recheck it after implementing a mechanic instead of trusting a local copy.
 3. **Plain Python, few dependencies.** The engine needs PyYAML only. It targets Python 3.11 or newer (decided 2026-12-05, from 3.15.2), so use `TypeVar` and `from __future__ import annotations` rather than 3.12+ syntax (`def f[T]`, `type X = ...`). The syntax and the type checker (`mypy --python-version 3.11`) are checked; no 3.11 interpreter was available locally, so a run on 3.11 itself is unverified.
 4. **Content is data.** Game content lives in YAML, behaviour in code (section 1 and 3).
 
@@ -110,7 +110,7 @@ All randomness comes from named streams derived from `(seed, stream_name, counte
 
 `PlayCards(indices)`, `Discard(indices)`, `SelectBlind(skip)`, `BuyOffer(slot)`, `Reroll`, `LeaveShop`, `SellJoker(slot)`, `UseConsumable(slot, targets)`.
 
-Indices refer to positions in the current hand. Targets refer to hand positions too, for tarots that act on selected cards. The CLI counts hand positions from 1 (the engine stays 0-based and converts in `_hand_targets`).
+Indices refer to positions in the current hand. Targets refer to hand positions too, for tarots that act on selected cards. The CLI counts every position and slot from 1 (hand positions, shop slots, pack choices, joker and consumable slots, and `do <n>`). The engine stays 0-based and converts in `session._index`; zero or a negative number is an error, never a wrap-around.
 
 ### Scoring pipeline
 
@@ -201,7 +201,7 @@ Invariant test: changing shop or reroll logic must leave deck order in later rou
 **Plan:** a `balatro` command with two front ends over the same core.
 
 - **Interactive play:** `petercliengine.cliengine.CLIEngine`. It already provides typed command patterns (`"play <cards:int> ..."`), a REPL with history and readline, and handlers that return dicts with a `"type"` key. The `Session` object is its context: current state, content store, action history, seed.
-- **Batch and tests:** plain `argparse` subcommands. `replay <script>` runs a file of commands and compares output (golden tests). `sim` runs many seeds with a policy and prints stats. `validate-content` runs the loader checks. `CLIEngine.run_command(ctx, text)` lets pytest drive the REPL without a terminal.
+- **Batch and tests:** plain `argparse` subcommands. `replay <script>` runs a file of commands and compares output (golden tests). `balatro-ml sim` (in `balatro.rl`, not the game CLI) runs many seeds with a policy and prints stats. `validate-content` runs the loader checks. `CLIEngine.run_command(ctx, text)` lets pytest drive the REPL without a terminal.
 
 Rules of the split:
 - The CLI holds no game logic. It calls the engine and formats results. A `--json` output keeps it machine-readable.
@@ -337,7 +337,7 @@ Resolved questions from section 9 are recorded here. Section 9 is kept as the hi
 
 ## 11. Open questions
 
-Moved to [mechanism_questions.md](mechanism_questions.md), which lists engine rulings and divergences from the wiki.
+Answered ones are in sections 13 and 17. Still-open ones are in [mechanism_questions.md](mechanism_questions.md).
 
 ## 12. Scoring order and modifiers (current)
 
@@ -380,7 +380,7 @@ Done in M3 (roadmap.md): joker editions and stickers on instances, and per-run j
 - Stone cards: excluded from hand detection, always score, no rank chips.
 - Flush and Straight Flush: decided from the non-Wild cards actually played, with no search over suits. A suit qualifies when its cards plus the Wild cards reach the flush length (4 under Four Fingers, 5 otherwise). Wild cards with no non-Wild cards form a flush alone.
 - Scoring cards are only the cards that form the hand. A straight scores every played card whose rank is in its run, so in 2-2-3-4-5 with Four Fingers both 2s score. A flush scores its suit cards and Wild cards. A Straight Flush with different fours scores all five cards when they cover both.
-- Straight Flush: any flush plus any straight in the same played cards. The two may use different cards (for example Four Fingers), and the scoring cards are the union of both. Confirm the union rule in mechanism_questions.md.
+- Straight Flush: any flush plus any straight in the same played cards. The two may use different cards (for example Four Fingers), and the scoring cards are the union of both. Recheck the union rule on the Straight Flush wiki page (`scripts/wiki.sh Straight_Flush`).
 - Wild cards count as every suit for suit checks via `Card.counts_as_suit`.
 - Retriggers: each scoring card repeats its whole per-card block once per retrigger. Sources add: the Red Seal (`seals.yaml`) plus `JokerBase.retriggers(ctx, card, played, scoring_cards)`.
 - Gold seal: $3 per scoring play, repeated by retriggers. It is returned as `ScoreBreakdown.money` and added to run money at once.
@@ -388,7 +388,7 @@ Done in M3 (roadmap.md): joker editions and stickers on instances, and per-run j
 
 ## 13. Mechanism answers (confirmed)
 
-Settled rulings: the owner's decisions and rules the wiki settled. Where an answer differs from an earlier default, the answer here wins. Open items and wiki divergences are in [mechanism_questions.md](mechanism_questions.md).
+Settled rulings: the owner's decisions and rules the wiki settled. Where an answer differs from an earlier default, the answer here wins. Rulings where the wiki is silent are in section 17. Open items and wiki divergences are in [mechanism_questions.md](mechanism_questions.md).
 
 ### Scoring and retriggers
 
@@ -623,3 +623,82 @@ Sources: balatrowiki.org, checked 2026-12-04 (see [wiki_review.md](wiki_review.m
 - **Hook** discards two random cards before the refill; they are not discards. **Serpent** draws the larger of 3 and the normal refill after a play or discard.
 - Decisions where the wiki is silent, and the open questions they leave, are in [mechanism_questions.md](mechanism_questions.md) (items R1 to R10 and the divergence table).
 
+## 17. Engine rulings where the wiki is silent (moved from mechanism_questions.md)
+
+These are answered: the engine does what is written here. Where an entry says the wiki is silent, that was true of the page when it was read (2026-12-05). Before relying on one, run `scripts/wiki.sh <Page>`; if the wiki now says something, the wiki wins and the entry and code should change. Rulings the owner made are marked **owner**. Ids (`Q`, `R`, `T`, `M4-`) are historical and stay, because code comments cite them.
+
+#### Boss blinds and consumables
+
+- **R1. Hand-target Tarots in the shop.** The engine offers none, since the shop has no hand. (Tarot_Card is silent.)
+- **R3. The Flint.** Halves the played hand's level-adjusted base chips and mult, rounded up. The wiki gives only a level-1 example.
+- **R4. Face-down cards.** Score normally. (The_Mark, The_Fish and others are silent.)
+- **R5. Void plays and The Eye or The Mouth.** A forbidden play scores nothing, uses the hand, and still counts its type toward the restriction.
+- **R6. The Hook's order.** Discards two random cards before the refill. The wiki gives no order. Its discards count as discards for jokers (Ramen, Burnt Joker, Trading Card, Purple Seals) but do not use `discards_left`.
+- **R7. The Pillar with copies and changes.** The "played this ante" mark is kept in `RunState.ante_played` as card values, so identical copies share a debuff. The mark follows a card through rank, suit, edition and seal changes and is lost on an enhancement change (`consumables._set_hand`). Death gives the converted card the source's mark and debuff, in both directions; Cryptid's and DNA's copies carry the mark (wiki, The_Pillar and Death).
+- **R9. Death and debuffs.** The converted card is debuffed exactly when its source is. Other conversions leave the debuff to be derived again on the next draw.
+- **R8. "Up to N" Tarots with no card selected.** The Hanged Man and similar need at least one selected card.
+- **R11. The Magician, The Empress and The Hierophant with one card. Owner ruling (2026-12-06): 1 or 2 selected cards,** as in the game. Their pages say "Enhances 2 selected cards" and are silent on fewer. Death still needs exactly 2 (it converts one into the other). Set with `up_to: true` in `tarots.yaml`.
+- **R10. Creating from a full slot.** The used consumable's own slot is freed first, so The Emperor and The High Priestess work from a full tray.
+- **Q20. Purple Seal, several cards in one discard. Owner ruling: each sealed card gives its own Tarot,** while a consumable slot is free. The Purple Seal page names no limit, and the owner decided that one Tarot per sealed card is the natural reading. Implemented in `consumables.purple_seal_tarots`, for player discards and The Hook's. If slots run out, the remaining sealed cards give nothing.
+- **Q28 and Q60 to Q65.** See the deferred list in [mechanism_questions.md](mechanism_questions.md).
+
+#### Shop, packs and vouchers
+
+- **Q30. Chances inside packs and Standard pack cards.** Uniform over ordinary cards; The Soul and Black Hole are a 0.3% roll per card, and cards do not repeat inside a pack without Showman (wiki). Standard cards use 40% enhancement, 20% seal, 20% edition (`shop.yaml`, from a fan guide, unverified).
+- **Q31. Tarot and Planet Merchant weights.** The Shop page gives 9.6 and 32 but calls them "2X" and "4X", which does not match the base weight of 4. The code uses 9.6 and 32.
+- **Q32. Overstock Plus restock.** After a bought random card, every empty random card slot is refilled. Packs and the voucher are not.
+- **Q33. Illusion seals.** The wiki says seals are bugged in 1.0.1o and do not appear. Nothing is drawn (re-checked 2026-12-05; matches the code).
+- **Q34. Upgraded vouchers.** Unlocks are tracked by `unlocks.py` and a profile file (`~/.balatro-lab/profile.json`, `BALATRO_PROFILE` overrides; none in tests, replay and sim). The wiki gives only the condition text, so these are rulings: shop spending counts buys, packs and rerolls; Tarots and Planets "from packs" count each pick; Max interest is a round where interest hit the cap; Palette is hand size 5 or less; "discover" counts Small, Big and every boss shown. `unlocks` lists progress, `unlocks all` unlocks everything.
+- **Q35. Telescope with no hand played.** Forces no planet. Ties go to the higher hand in `HandType` order (the wiki settles the tie).
+- **Q36. Hieroglyph and Petroglyph.** Lower the ante by 1, with no floor, so ante 0 and -1 are reachable as on the wiki. **Owner ruling (2026-12-06):** ante 0 and -1 use `antes.yaml` row 0 for blind targets (`blinds.target_chips` clamps at 0), and the same boss and tag pools as ante 1. The boss does not change on purchase. Hands per round never go below 1.
+- **Q37. Observatory stacking.** Each held planet gives its own X1.5, applied at scoring stage 6.
+- **Q38. Omen Globe and Telescope in packs.** Omen Globe rolls each Arcana card as Spectral at 20%. Telescope puts the most played hand's planet first in a Celestial pack.
+- **Q39. Anaglyph's Double Tag.** Gained when a Boss Blind is won, before the final-ante win check.
+- **Q63. Magic Trick weight.** Base Tarot weight (4), which matches the wiki's "as often as Planet or Tarot cards". The merchant vouchers do not change it (the page is silent).
+- **Q64. Liquidation's sell values.** Half the discounted price, rounded down, minimum $1.
+
+#### Tags (see [tags.md](tags.md))
+
+- **T31. Top-up Tag** applies on gain.
+- **T32. Voucher Tag** adds a voucher to the next shop at $0.
+- **T33. Pack tags** add a free pack offer to the next shop, since packs open only in the shop phase.
+- **T34. Orbital Tag** picks uniformly over all 12 hand types, including unplayed secret hands.
+- **T35. Edition joker tags** are held until a shop has a base-edition joker. Rerolled jokers do not count.
+
+#### Jokers
+
+- **Q40. Matador on void plays.** Pays $8 per copy on a void play (settled by the wiki and implemented in `_void_money`). Other joker money is zero on a void play.
+- **Q41. Matador's trigger list.** Only blinds marked `matador_compatible` in `blinds.yaml` trigger it. The Arm needs the hand at level 2 or higher. Verdant Leaf triggers until a joker is sold. A debuffing blind triggers it only when a debuffed card *scores*; a debuffed kicker does not (`bosses.matador_triggered` takes the scoring indices).
+- **Q42. To the Moon.** Each live copy adds one more capped step of base interest. The wiki's table confirms that Seed Money's and Money Tree's raised caps apply to the extra too ($20 and $40 with To the Moon), which is what `economy.interest` does.
+- **Q43. Mail-In Rebate and To Do List.** Drawn at round start only when owned, on the `mail_rank` and `to_do_list` streams keyed by ante and blind (the wiki names no stream). Mail-In Rebate weights ranks by the run's deck. To Do List picks like a Planet card: a secret hand only once played (`planet_unlocked`).
+- **Q45. Gift Card.** Adds $1 of sell value to every joker and every consumable at round end (`RunState.consumable_sell_bonus`).
+- **Q46. Trading Card.** The destroyed card leaves the run's deck and the round's discard pile. Two copies destroy one card.
+- **Q47. Burnt Joker.** Evaluates the discard with default rules (Four Fingers and Smeared Joker do not apply). Debuffed cards count.
+- **Q48. Cloud 9, Hack, Sock and Buskin and Stone cards.** Cloud 9 counts 9s that are not Stone cards. Hack and Sock and Buskin ignore Stone for rank.
+- **Q50. Delayed Gratification** pays $2 per discard left at round end if no discard action was taken. The Hook's forced discards do not count as taken.
+- **Q51. Joker rolls.** One seed per hook group from `effect/ante=N`. Each chance is keyed by slot, id, card position, repeat and event. A retrigger rolls again. A copy rolls with its own slot.
+- **Q52 and Q53. Hiker and Midas Mask.** Hiker's +5 counts from the card's next scoring, each retrigger adds +5. Midas Mask acts after the card's own enhancement scores, and the Gold conversion is permanent in the run's deck.
+- **Q54. Space Joker.** The level-up comes before the hand scores and persists.
+- **Q55 and Q56. DNA and Certificate.** DNA's copy goes on top of the draw pile. Certificate's card goes to the hand and the run's deck, not the round's draw pile.
+- **Q57. Random Tarots from jokers.** 8 Ball and Hallucination draw uniformly from all Tarots, only when a slot is free.
+- **Q58. Ancient Joker and The Idol.** First pick at the first blind, then at each round end. The Idol picks from the deck's non-Stone cards. A copy reads its source's pick.
+- **Q59. Credit Card, Showman, Oops! All 6s.** Passive flags on `PassiveMods`. Credit Card's -$20 floor is `shop.debt_floor`, applied to every purchase. Showman lifts the no-repeat rule in the shop, packs and joker creation (Wraith, Judgement, Riff-Raff). "Possession" means the jokers currently owned.
+- **M4-31. The Hook and on-discard jokers.** Hook discards run `on_discard` once. **Updated 2026-12-05:** Trading Card now triggers on every Hook discard of exactly one card, as its page says. The earlier rule (Trading Card ignores forced discards) was a misreading and is removed.
+- **M4-32. Scaling gains** apply after the hand: a scaling joker scores with its counter as it stood before the hand.
+- **M4-33. Sixth Sense** resolves after the hand scores (the wiki agrees).
+- **M4-34 and M4-35. Stand-in picks.** Sixth Sense, Seance and Riff-Raff draw from fixed pools on the group seed. Madness destroys, and Invisible Joker duplicates, the first eligible joker in slot order, as a stand-in for the random pick.
+- **M4-36 to M4-42.** Obelisk, Ramen, Blueprint copies, Erosion (counts below the deck's own starting size, `RunState.deck_start_size`), Mr. Bones and Invisible Joker's copy: engine decisions recorded in the docstrings of `scaling_jokers.py`. Mr. Bones saves a lost round at 25% or more of the target and then destroys itself.
+- **Q60b. Verdant Leaf and Marble Joker.** The Stone card Marble Joker adds at blind select is exempt from Verdant Leaf's debuff for that blind (`RoundState.verdant_exempt`); Certificate's card is not.
+- **D10 and D11 (fixed 2026-12-06).** A Blueprint or Brainstorm that copies Diet Cola creates the Double Tag when sold (`special_jokers.after_sale`). Familiar, Grim, Incantation and Immolate feed `on_card_destroyed` like The Hanged Man and Glass breaks, so Canio counts face cards destroyed by them.
+- **Wraith, Riff-Raff and Gros Michel (fixed 2026-12-06).** Wraith with every Rare owned (and no Showman) creates the plain Joker, as the wiki says. Created jokers (Wraith, Judgement, Soul, Riff-Raff) skip owned ones unless Showman is held; an empty pool gives the plain Joker. Gros Michel leaves the shop, pack and creation pools once it goes extinct (`RunState.gros_michel_extinct`), and Cavendish is in them only then. Selling or destroying Gros Michel any other way does not set the flag.
+- **Glass Joker and Spectral destruction.** Glass destroyed by a Spectral card does not scale Glass Joker (a bug the wiki documents), but Canio still counts the face cards (`JokerContext.destroyed_by_spectral`).
+- **Q13. Perkeo.** The copy is a Negative consumable: added with no room check, it gives one extra consumable slot while held (`RunState.consumable_negative`, `state.consumable_capacity`), and it sells for $5 more of base price (wiki, Negative).
+- **Q16. Lucky Card.** Each roll (+20 Mult, $20) has its own stream keyed by ante and round. The wiki names no stream.
+- **Q26, Q28, Q30 pack odds.** The Soul and Black Hole are a 0.3% roll per pack card (see Q30).
+- **Q60. Verdant Leaf and destruction.** Only a sale lifts the debuff; destroying a joker does not (the wiki says "sold").
+- **Q65. Illusion and Petroglyph unlocks** follow Q34.
+- **Luchador and Chicot stacking.** Disabling is one boolean per blind, so extra copies add nothing and a second sale after the boss is already disabled does nothing (the wiki describes no stacking).
+- **Glass Card held or discarded.** Breaking happens only to a scored Glass card (the Glass_cards page: "after all scoring is finished"). A held or discarded one never breaks.
+- **Q44. Seltzer.** Removed in `on_hand_resolved`, right after the 10th hand. (An earlier note that it waited for round end is obsolete.)
+- **Q62. Cerulean Bell** draws its forced card from the `cerulean_bell` stream.
+- **Q-pick streams.** Consumable and joker random picks use named streams (`wheel_hit`, `judgement_rarity`, `wraith_joker`, `soul_joker`, `ankh_copy`, `hex_recipient`, `ectoplasm_joker`, ...). Their names are the engine's choice; the wiki names none. Look them up in `consumables.py`.

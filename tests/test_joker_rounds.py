@@ -1,4 +1,5 @@
-"""Tests for joker_rounds.py: discard and round-end jokers (M4 family 5) and retriggers (family 6).
+"""Tests for round_end_jokers.py: discard and round-end jokers (family 5)
+and retriggers (family 6).
 
 Unit tests call the hooks with a JokerContext. Integration tests go through score_hand, fire,
 the round-end stage (engine._joker_round_end), and step (discards, plays, blind select)."""
@@ -14,7 +15,7 @@ from balatro.content.loader import load_content
 from balatro.engine import _joker_round_end, apply_fire, initial_hand_levels, new_run, step
 from balatro.enums import HandType, Rank
 from balatro.hands import evaluate
-from balatro.joker_rounds import (
+from balatro.joker_classes.round_end_jokers import (
     BurntJoker,
     FacelessJoker,
     MailInRebate,
@@ -463,3 +464,11 @@ def test_every_joker_in_this_family_is_registered_under_its_yaml_id() -> None:
     ):
         assert name in JOKER_CLASSES, name
         assert issubclass(JOKER_CLASSES[name], JokerBase)
+
+
+def test_matador_ignores_a_debuffed_card_that_does_not_score() -> None:
+    """Wiki, Matador: a debuffed kicker in a High Card does not trigger it."""
+    played = (card("KS"), replace(card("2C"), debuffed=True))
+    state = boss_state("the_club")
+    assert not matador_triggered(state, STORE, played, HandType.HIGH_CARD, (0,))
+    assert matador_triggered(state, STORE, played, HandType.HIGH_CARD, (1,))

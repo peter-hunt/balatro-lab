@@ -1,6 +1,8 @@
-# The sidebar: printed above the output whenever a run is in progress, so the money, ante and
-# round are always shown. Hands and discards are shown only while a blind is played; at blind
-# select their values are empty and their lines are left out.
+# The sidebar: one row printed above the output of every command that changes the run (and of
+# `state`), so the money, ante and round are always in view. Each line below is one item of the
+# row; the items are joined with " · " (reorder the lines to reorder the row). Hands and
+# discards are shown only while a blind is played; at blind select their values are empty and
+# their items are left out.
 # Tokens:
 #   [money]     your money, with the $ sign, colored as money: "$12"
 #   [ante]      current ante number, colored gold: "2"
@@ -10,8 +12,8 @@
 #   [hands]     hands you can still play, colored as hands: "4"
 #   [discards]  discards you can still use, colored as discards: "3"
 
-Money [money]
-Hands [hands]
-Discards [discards]
-Ante [ante]/[max_ante]
-Round [round]
+<dim>Money</dim> [money]
+<dim>Hands</dim> [hands]
+<dim>Discards</dim> [discards]
+<dim>Ante</dim> [ante]/[max_ante]
+<dim>Round</dim> [round]

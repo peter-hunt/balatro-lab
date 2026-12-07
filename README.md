@@ -1,10 +1,10 @@
 # balatro-lab
 
-A Python simulator of [Balatro](https://www.playbalatro.com/) for learning and experimenting with machine-learning models: encodings, architectures, model size, and training methods.
+> **Disclaimer.** This is an experimental, educational project. It is **not** a copy, port, crack or substitute for [Balatro](https://www.playbalatro.com/), and it is not meant to pirate the game in any shape or form. It contains no Balatro code, art, audio or other assets, and it is not affiliated with or endorsed by LocalThunk or Playstack. It is a from-scratch re-implementation of the rules, written from public documentation ([balatrowiki.org](https://balatrowiki.org)), to study game simulation and machine learning. **Please buy the original game and support LocalThunk:** [playbalatro.com](https://www.playbalatro.com/). "Balatro" and everything that belongs to the game are the property of their owners.
 
-**Status:** the simulator is feature-complete for a single run from the first blind to the final ante: hand evaluation, scoring, blind select (skip, boss draw and rerolls), round-end money, the shop (offers, rerolls, buying, selling, vouchers), booster packs, all 150 base-game jokers, 22 tarots and 18 spectrals, 24 tags and every boss blind. `make check` passes and the content validator reports no warnings. Known gaps: the Blue Seal has no code, upgraded vouchers and stake or deck unlocks (no profile yet), the odds inside Arcana, Celestial and Spectral packs, and save or resume of a run. [docs/mechanism_questions.md](docs/mechanism_questions.md) lists where the engine differs from the wiki. See [docs/roadmap.md](docs/roadmap.md) for what is left and [docs/design.md](docs/design.md) for the design.
+## License
 
-**Scope:** the Balatro simulator comes first. The RL environment (`src/balatro/rl/`) and the `sim` policies exist and are tested, but ML work is deferred and not being extended. The wiki ([balatrowiki.org](https://balatrowiki.org)) is the source of truth for the rules.
+The code is under the [MIT License](LICENSE). Use it for your own experiments as you like; keep the copyright notice, and if you build on this, please mention that it is based on [balatro-lab](https://github.com/peter-hunt/balatro-lab) by Peter Hunt. The vendored `petercliengine` is also MIT (its notice stays beside it). Game facts in `src/balatro/data/` come from the wiki, which is [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/); the docs paraphrase and do not copy wiki text. This is not legal advice.
 
 ## Goals
 
@@ -18,8 +18,8 @@ A Python simulator of [Balatro](https://www.playbalatro.com/) for learning and e
 src/balatro/
   __main__.py     `python -m balatro` entry point
   cli/            the command-line front end: session.py (state and parsing), commands.py
-                  (REPL handlers), render.py (text output), sim.py (sim), app.py (REPL,
-                  replay, validate-content, main)
+                  (REPL handlers), render.py (text output), explain.py (why an action is
+                  illegal), app.py (command table, dispatch, help, REPL, replay, main)
   engine.py       step, round end, the action handlers (re-exports new_run, legal_actions)
   run_setup.py    new_run, start_round, per-round random picks
   legal.py        legal_actions: every complete action valid now
@@ -30,6 +30,8 @@ src/balatro/
   hands.py        hand evaluation with EvalRules (Four Fingers, Shortcut, Smeared)
   scoring.py      sequential per-card scoring, then jokers
   jokers.py       JokerBase, effect hooks, registry (`joker` implemented)
+  joker_classes/  the joker behavior classes by family (flat, hand_type, per_card, round_end,
+                  scaling, destruction, random, special); see its __init__.py
   blinds.py       blind targets
   decks.py        deck rules, deck card builds, Green's round-end money
   shop.py, packs.py, vouchers.py   shop offers and prices, booster packs, vouchers (see docs/shop.md)
@@ -37,6 +39,8 @@ src/balatro/
   enums.py        Suit, Rank, HandType, Phase, ...
   content/        YAML loader, validation, dataclass records, ContentStore
   data/           game content (YAML)
+  rl/             the ML side, kept apart: policies, sim, encoder, codec, Gymnasium env,
+                  `balatro-ml` (nothing outside this folder imports it)
   vendor/         third-party code copied in unmodified (see below)
 tests/            pytest suite
 docs/design.md    design decisions, content plan, open questions
@@ -92,7 +96,7 @@ Then start a run with a seed and play it:
 ```text
 balatro> new 42
 balatro> legal          # numbered list of every legal action
-balatro> do 0          # take action 0 from that list
+balatro> do 1          # take action 1 from that list
 balatro> play 1 3 5    # play the cards at hand positions 1, 3 and 5
 balatro> discard 2     # discard position 2
 balatro> state         # the run, as text (also: list, ls)
@@ -103,29 +107,46 @@ balatro> help          # all commands
 balatro> exit
 ```
 
-Hand positions count from 1 and are shown by `state`. `play` and `discard` take up to 5 positions. Positions are re-read after every action, so check `state` or `legal` before each move.
+Hand positions count from 1 and are shown under the cards by `state`. The held cards are sorted by rank by default (`sort suit`, `sort off`; `off` keeps the deal order and new cards fill the slots of played ones). `play` and `discard` take up to 5 positions. Positions are re-read after every action, so check `state` or `legal` before each move.
+
+Typing less:
+
+- Short names: `p` play, `d` discard, `u` use, `b` buy, `s` sell, `r` reroll, `l` leave, `pk` pick, `sel`/`enter` select, `st`/`ls` state, `v` view, `cons` consumables, `diff` difficulty, `h` hands, `?` help.
+- Any unique start of a command works (`disc 1` is `discard 1`). An ambiguous one lists the candidates.
+- With a booster pack open, a number alone picks: `2 1 3` is `pick 2 1 3` (choice 2, on hand cards 1 and 3).
+- `quickbuy on` makes a number alone buy that shop slot. It is off by default, since it spends money.
+- `sell`, `move` and `view` take `j` and `c` for joker and consumable: `sell c 1`, `move j 1 3`.
+- Tab completes command names and words such as `joker`, deck and stake names.
+- Each screen ends with its controls and their short names: the blind (on entering it and in `state`), blind select, the shop and an open pack. `help` groups every command by when it is used; `undo` and `quickbuy` are under Lab, since the game has neither.
 
 | Command | What it does |
 |---|---|
-| `new <seed> [deck]` | Start a run, with an optional deck id (see `decks`). Without one, the base rules. Replaces the current one. |
-| `decks` | List the 15 decks: id, name, effect and unlock condition. |
+| `new [seed] [deck] [stake]` | Start a run (random seed if omitted). Deck before stake: `new 42 red white`, `new 42 - gold`. Replaces the current run. |
+| `difficulty` (`diff`) | Every deck and stake `new` can start with, by the id you type. All of them can be chosen; unlock conditions are not tracked. (`decks` and `stakes` still work.) |
+| `undo` | Take back the last action, repeatedly. A lab tool for trying lines, not a game rule; the seeded randomness replays the same way. |
 | `legal` | List legal actions, numbered. Take one with `do <n>`. |
 | `do <n>` | Take legal action `n`. |
-| `play <i> [i...]`, `discard <i> [i...]` | Play or discard cards at hand positions. |
-| `select` | Play the upcoming blind. |
-| `buy <slot>`, `reroll`, `leave` | Shop: buy an offer (a pack opens), reroll the random cards, leave the shop. |
-| `sell [joker] <slot>`, `sell consumable <slot>` | Sell a joker (the default kind) or a consumable, in the shop. `sellconsumable <slot>` still works. |
-| `open <slot>`, `pick <choice> [targets]`, `skip` | Booster packs. Planet, joker, tarot and spectral choices can be picked; tarots and spectrals that need hand cards are picked during a blind, not in the shop. Playing-card choices are shown but cannot be picked yet. |
-| `use <slot> [targets]` | Use a consumable. Targets are hand positions, given during a blind. Tarots and spectrals that need jokers are shown but never legal. |
-| `move joker <src> <dst>`, `move consumable <src> <dst>` | Reorder jokers or consumables. |
+| `play <i> [i...]`, `discard <i> [i...]` | Play or discard cards at hand positions. A play scores and triggers its cards in the order typed (`play 3 1` scores card 3 first). |
+| `sort [rank\|suit\|off]` | Order the held cards. No argument shows the mode. The engine never sorts, so training runs are unaffected. |
+| `select`, `skip` | Play the upcoming blind, or skip a small or big blind for its tag. |
+| `buy <slot>`, `reroll`, `leave` | Shop: buy an offer (a pack opens), reroll the random cards, `leave` ends shopping and goes to the next blind. Before a boss blind, `reroll` rerolls the boss (Director's Cut, Retcon). |
+| `sell <slot>`, `sell c <slot>` | Sell a joker (the default) or a consumable. |
+| `open <slot>`, `pick <choice> [targets]`, `skip` | Booster packs. The pack lists each choice with what it does and how many target cards it takes; an open pack must be picked from or skipped before anything else. |
+| `use <slot> [targets]` | Use a consumable. Targets are hand positions, so tarots and spectrals that act on cards are used during a blind. |
+| `move j\|c <src> <dst>` | Reorder jokers or consumables. |
 | `state [json]` | Show the run, laid out like the game. `list` and `ls` are the same. |
 | `joker` | List your jokers with rarity, edition, stickers and effect text. |
-| `inspect joker <slot>` | One joker in detail: shop price before and after discounts, sell price with its steps, scaling state and full text. |
-| `inspect deck` | The whole run's deck by suit, with the draw pile, hand and discard counts during a blind. |
-| `score <card> ...` | Preview a hand, e.g. `score AH KH QH JH 10H`: the hand type and points from its level and scoring cards only. Jokers, random effects and the step-by-step breakdown are left out, so the result is repeatable. Cards are rank then suit: `2`-`10`, `J`, `Q`, `K`, `A`; suits `S`, `H`, `C`, `D`. |
-| `help`, `exit` | Help and quit. |
+| `consumables` (`cons`) | List your consumables with their text and the cards each needs. |
+| `deck [all]` | Your playing cards by suit, with their modifiers. During a blind: the cards left to draw (`deck all`: the whole deck, with draw pile, hand and discard counts). Outside a blind: the whole deck. |
+| `view j\|c <slot>` | One joker (prices, sell price with its steps, scaling state, full text) or one consumable (text and targets). |
+| `view shop <slot>`, `view pack <choice>`, `view card <pos>` | One shop offer, pack choice, or card in hand (its enhancement, edition and seal, with what each does). |
+| `view deck` | Same as `deck all`. (`inspect` and `i` still work as old spellings of `view`.) |
+| `unlocks [all\|reset]` | Progress toward each upgraded voucher, kept in `~/.balatro-lab/profile.json` between runs (set `BALATRO_PROFILE` to move it). `unlocks all` unlocks them all for testing. |
+| `hands` | Every poker hand with its level, chips, mult and times played. Secret hands show `???` until you play one. |
+| `score <pos> ...`, `score <card> ...` | Preview a hand without playing it: hand positions during a blind (`score 1 3 5`), or cards such as `score AH KH QH JH 10H`. The hand type and points from its level and scoring cards only; jokers and random effects are left out, so the result is repeatable. Cards are rank then suit: `2`-`10`, `J`, `Q`, `K`, `A`; suits `S`, `H`, `C`, `D`. |
+| `help [command]`, `repeat`, `exit` | Grouped command list, or one command's usage; repeat the last command (`!!`); quit. |
 
-Errors (illegal moves, bad positions, unknown commands) print a message and keep the session going.
+A one-line status (money, hands, discards, ante, round) heads the output of every command that changes the run, and of `state`. Errors say what is wrong (an empty slot, the price, how many target cards a tarot needs, that the run is over) and keep the session going. The old spellings `sellconsumable`, `skipblind` and `rerollboss` still work for existing scripts.
 
 ### Batch subcommands
 
@@ -142,11 +163,11 @@ balatro replay script.txt > golden.txt        # record
 balatro replay script.txt --golden golden.txt # check; exits 1 with a diff on mismatch
 ```
 
-Run many seeded games with a simple policy:
+Run many seeded games with a simple policy (the ML side, separate command `balatro-ml`, also `python -m balatro.rl` or `make sim`):
 
 ```bash
-balatro sim --seeds 1000 --start-seed 0 --policy first
-balatro sim --seeds 100 --policy random --json
+balatro-ml sim --seeds 1000 --start-seed 0 --policy first
+balatro-ml sim --seeds 100 --policy random --json
 ```
 
 `first` takes the first legal non-reorder action; `random` picks uniformly, seeded per run. Add `--deck <id>` to play every run with one deck (for example `--deck plasma`). The run loop spans antes, but the simple policies lose early and boss effects and most jokers are missing, so these results are not yet meaningful for strategy.
@@ -166,7 +187,7 @@ python3 -m mypy
 balatro validate-content
 ```
 
-Tests live in `tests/`. `tests/test_cli.py` covers the REPL commands, replay, and sim through the same engine the REPL uses. GitHub Actions (`.github/workflows/ci.yml`) runs the same checks on every push and pull request.
+Tests live in `tests/`. `tests/test_cli.py` covers the REPL commands, and replay through the same engine the REPL uses. GitHub Actions (`.github/workflows/ci.yml`) runs the same checks on every push and pull request.
 
 ## Vendored code
 
@@ -178,7 +199,7 @@ The unbuilt features, with the order to build them, are in [docs/roadmap.md](doc
 
 1. **One blind:** hand evaluation, scoring, and a playable small blind. *Done.*
 2. **Content:** YAML loading, validation, and cross-references. *Done.*
-3. **CLI:** REPL on the vendored CLIEngine, `replay`, `sim` (first and random policies), `validate-content`. *Done; the `sim` greedy policy is still to do.*
+3. **CLI:** REPL on the vendored CLIEngine, `replay`, `validate-content`; the `sim` command now lives with the ML side as `balatro-ml sim`. *Done; the `sim` greedy policy is still to do.*
 4. **Economy:** shop actions, booster packs, blind select, multiple antes, and round payouts are in place (see docs/shop.md). Still to do: jokers, tags, and the rest in [docs/roadmap.md](docs/roadmap.md).
 5. **Jokers:** one family at a time through the hooks.
 6. **RL environment:** Gymnasium wrapper with action masks, then baselines.

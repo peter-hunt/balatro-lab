@@ -40,13 +40,13 @@ def test_deck_and_stake_words_in_any_order(line, deck, stake):
 
 def test_the_confirmation_names_the_deck_and_stake():
     _, out = _run("new 42 red white")
-    assert out.splitlines()[0] == "new run, seed 42, Red Deck, White Stake"
+    assert out.splitlines()[0] == "✓ New run: seed 42, Red Deck, White Stake."
 
 
 def test_the_deck_must_come_before_the_stake():
     _, out = _run("new 42 white red")
     assert out == (
-        "error: 'white' is not a deck, and the deck comes first. Decks: decks. "
+        "Error: 'white' is not a deck, and the deck comes first. Decks: decks. "
         "For no deck use '-', or write stake:white to name a stake."
     )
     session, _ = _run("new 42 - white")  # '-' is an explicit empty deck slot
@@ -59,23 +59,24 @@ def test_a_random_seed_is_chosen_and_printed_when_none_is_given():
     out = "\n".join(render(engine.run_command(session, "new red white")))
     seed = session.seed
     assert isinstance(seed, int) and seed > 0
-    assert out.splitlines()[0] == f"new run, seed {seed}, Red Deck, White Stake"
+    assert out.splitlines()[0] == f"✓ New run: seed {seed}, Red Deck, White Stake."
     assert session.state.deck_id == "red"
 
 
 def test_unknown_words_are_named_in_the_error():
     _, out = _run("new 42 - zebra")
-    assert out == "error: 'zebra' is not a stake. Stakes: stakes."
+    assert out == "Error: 'zebra' is not a stake. Stakes: stakes."
     _, out = _run("new 42 purple zebra")
-    assert out.startswith("error: 'purple' is not a deck, and the deck comes first.")
+    assert out.startswith("Error: 'purple' is not a deck, and the deck comes first.")
     _, out = _run("new 42 deck:nope")
-    assert out == "error: unknown deck 'nope'. List them with: decks"
+    assert out == "Error: Unknown deck 'nope'. List them with: difficulty"
 
 
-def test_stakes_command_lists_the_stakes_in_game_order():
+def test_difficulty_lists_the_stakes_in_game_order():
     session = Session(store=STORE)
-    out = render(build_engine().run_command(session, "stakes"))
-    assert [line.split()[0] for line in out] == [
+    out = render(build_engine().run_command(session, "diff"))
+    stakes = out[out.index(next(line for line in out if line.startswith("Stakes"))) + 1 :]
+    assert [line.split()[0] for line in stakes] == [
         "white",
         "red",
         "green",

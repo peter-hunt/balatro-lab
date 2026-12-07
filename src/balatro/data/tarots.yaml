@@ -1,119 +1,145 @@
 # Tarot cards. `targets` = hand cards acted on (the maximum where the text says "up to").
+# `text` is what the card does, in the CLI's words (paraphrased from the wiki).
 # `effect` = key in the effect registry. Effects with no code yet are reported as warnings on load.
 # Chances and pool weights are deferred to the RNG work (docs/mechanism_questions.md).
 
 the_fool:
   name: The Fool
+  text: "Creates the last Tarot or Planet card used this run (not The Fool). Needs a free slot"
   effect: tarot.recreate_last_tarot_or_planet   # creates the last Tarot or Planet used this run; never The Fool itself
   targets: 0
 
 the_magician:
   name: The Magician
+  text: "Enhances up to 2 selected cards to Lucky Cards"
   effect: tarot.enhance_lucky
   targets: 2
+  up_to: true                                   # 1 or 2 cards (design.md 17, R11)
 
 the_high_priestess:
   name: The High Priestess
+  text: "Creates up to 2 random Planet cards (room permitting)"
   effect: tarot.create_planets                  # up to 2 random Planet cards; needs room
   targets: 0
 
 the_empress:
   name: The Empress
+  text: "Enhances up to 2 selected cards to Mult Cards"
   effect: tarot.enhance_mult
   targets: 2
+  up_to: true                                   # 1 or 2 cards (design.md 17, R11)
 
 the_emperor:
   name: The Emperor
+  text: "Creates up to 2 random Tarot cards (room permitting)"
   effect: tarot.create_tarots                   # up to 2 random Tarot cards; needs room
   targets: 0
 
 the_hierophant:
   name: The Hierophant
+  text: "Enhances up to 2 selected cards to Bonus Cards"
   effect: tarot.enhance_bonus
   targets: 2
+  up_to: true                                   # 1 or 2 cards (design.md 17, R11)
 
 the_lovers:
   name: The Lovers
+  text: "Enhances 1 selected card to a Wild Card"
   effect: tarot.enhance_wild
   targets: 1
 
 the_chariot:
   name: The Chariot
+  text: "Enhances 1 selected card to a Steel Card"
   effect: tarot.enhance_steel
   targets: 1
 
 justice:
   name: Justice
+  text: "Enhances 1 selected card to a Glass Card"
   effect: tarot.enhance_glass
   targets: 1
 
 the_hermit:
   name: The Hermit
+  text: "Doubles your money (at most +$20)"
   effect: tarot.double_money                    # max gain $20
   targets: 0
 
 the_wheel_of_fortune:
   name: The Wheel of Fortune
+  text: "1 in 4 chance to add Foil, Holographic or Polychrome to a random Joker"
   effect: tarot.random_joker_edition            # 1 in 4 chance: Foil, Holographic or Polychrome on a random Joker
   targets: 0
 
 strength:
   name: Strength
+  text: "Raises the rank of up to 2 selected cards by 1"
   effect: tarot.increase_rank                   # rank +1 on up to 2 cards
   targets: 2
   up_to: true
 
 the_hanged_man:
   name: The Hanged Man
+  text: "Destroys up to 2 selected cards"
   effect: tarot.destroy_cards
   targets: 2                                    # up to 2
   up_to: true
 
 death:
   name: Death
+  text: "Select 2 cards: the left card becomes a copy of the right card"
   effect: tarot.convert_left_to_right           # select 2; left card becomes a copy of the right card
   targets: 2
 
 temperance:
   name: Temperance
+  text: "Gives the total sell value of your Jokers (at most $50)"
   effect: tarot.jokers_sell_value_money         # total sell value of all Jokers; max gain $50
   targets: 0
 
 the_devil:
   name: The Devil
+  text: "Enhances 1 selected card to a Gold Card"
   effect: tarot.enhance_gold
   targets: 1
 
 the_tower:
   name: The Tower
+  text: "Enhances 1 selected card to a Stone Card"
   effect: tarot.enhance_stone
   targets: 1
 
 the_star:
   name: The Star
+  text: "Converts up to 3 selected cards to Diamonds"
   effect: tarot.convert_suit_diamonds
   targets: 3                                    # up to 3
   up_to: true
 
 the_moon:
   name: The Moon
+  text: "Converts up to 3 selected cards to Clubs"
   effect: tarot.convert_suit_clubs
   targets: 3                                    # up to 3
   up_to: true
 
 the_sun:
   name: The Sun
+  text: "Converts up to 3 selected cards to Hearts"
   effect: tarot.convert_suit_hearts
   targets: 3                                    # up to 3
   up_to: true
 
 judgement:
   name: Judgement
+  text: "Creates a random Joker (needs a free Joker slot)"
   effect: tarot.create_joker                    # random Joker; needs room
   targets: 0
 
 the_world:
   name: The World
+  text: "Converts up to 3 selected cards to Spades"
   effect: tarot.convert_suit_spades
   targets: 3                                    # up to 3
   up_to: true

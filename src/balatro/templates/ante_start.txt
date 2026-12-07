@@ -6,12 +6,12 @@
 #   [small]  the Small Blind's block
 #   [big]    the Big Blind's block
 #   [boss]   the Boss Blind's block
-#   [skip]   the skip command hint. Empty when a Boss Blind is the one Select acts on.
+#   [hints]  the commands for the blind Select acts on, one per line: select, skip (not for a
+#            Boss Blind, which is never skipped) and state.
 # A line whose values are all empty is left out. A block can span several lines.
-Blinds in Ante [ante]
+<heading>Blinds in Ante</heading> [ante]
 
 [small]
 [big]
 [boss]
-Enter the blind with: select
-[skip]
+[hints]

@@ -6,25 +6,47 @@
 # the wiki does not color editions, stickers or suits, and gives no uncommon rarity color.
 # They are from memory of the game and must be checked against the game's own palette.
 #
-# A value is "#hex" for text color, or "#text on #background" for a pill (the X Mult style).
-mult: "#FF4C40"        # wiki: hl-mult. Mult and +Mult amounts.
-xmult: "#FFFFFF on #FF4C40"  # wiki: hl-xmult. X Mult is white text on a red pill.
-chips: "#0093FF"       # wiki: hl-chips. Chips and +Chips amounts.
-money: "#F5B244"       # wiki: hl-yellow, used for $ on the wiki Money page. Dollar amounts.
-hands: "#0093FF"       # unverified. Hands left in the state view.
-discards: "#FF4C40"    # unverified. Discards left in the state view.
+# A value is "#hex" for text color, or "#text on #background" for a pill (the X Mult style). A
+# pill value may end in " padded" to add a space inside each end of the pill (color output only).
+mult: "#DE4D43"  # given by the user. Mult and +Mult amounts.
+xmult: "#FFFFFF on #DE4D43"  # given by the user (red). White text on a red pill.
+chips: "#5292FC"  # given by the user. Chips and +Chips amounts.
+money: "#E4B24E"  # given by the user. Dollar amounts.
+hands: "#5292FC"  # given by the user (same blue as chips).
+discards: "#DE4D43"  # given by the user (same red as mult).
 foil: "#4DA6FF"        # unverified. Edition names; the wiki does not color them.
 holographic: "#FF6E6E" # unverified.
 polychrome: "#E8B8FF"  # unverified.
 negative: "#B0B8FF"    # unverified.
-hearts: "#FF4C40"      # unverified. Suits.
-diamonds: "#FF4C40"    # unverified.
-clubs: "#3E8F4C"       # unverified.
-spades: "#8A9BAA"      # unverified.
+# Suits: a four-color set (the game's own suit colors are two reds and two near-blacks, which
+# are hard to tell apart in text). Picked by the user. Spades are very dark: on a dark terminal
+# background they may be hard to read.
+hearts: "#D7281C on #FFFFFF"  # given by the user.
+diamonds: "#E79824 on #FFFFFF"  # given by the user.
+clubs: "#3D6CBE on #FFFFFF"  # given by the user.
+spades: "#283336 on #FFFFFF"  # given by the user. Very dark: hard to read on a dark terminal.
 common: "#009DFF"      # wiki: hl-blue used for Common (Riff-Raff). Rarity.
 uncommon: "#4BC292"    # unverified. The wiki gives no color for Uncommon.
 rare: "#FF4C40"        # wiki: hl-red used for Rare (Rare Tag).
 legendary: "#7B559C"   # wiki: hl-purple used for Legendary (Judgement).
-reward: "#F5B244"      # the money color, for blind rewards (Reward: $$$).
-ante: "#F5B244"       # gold. The ante number in the status line.
+reward: "#E4B24E"  # the money color, for blind rewards (Reward: $$$).
+ante: "#E58E21"  # given by the user (orange). The ante number.
+round: "#E58E21"  # from the user's own color picks. The round number.
 max_ante: "#FFFFFF"   # white. The last ante of the run.
+
+# Interface colors. All unverified: from memory of the game's own palette (G.C in globals.lua),
+# to be checked with a color picker. A value is only a starting point.
+index: "#FDA200"       # unverified. Game orange (G.C.ORANGE). Slot and position numbers.
+cmd: "#FDA200"         # unverified. Orange too: what you type (index numbers and commands).
+heading: "#FFFFFF on #4F6367 padded"  # unverified. Game grey-blue (G.C.L_BLACK): section headings.
+dim: "#8FA3A8"         # unverified. Hints, empty lists and labels. Based on G.C.GREY.
+ok: "#4BC292"          # unverified. Game green (G.C.GREEN). An action that worked.
+error: "#FE5F55"       # unverified. Game red. An action that was refused.
+# Item kinds (shop, packs, consumables).
+joker: "#708B91"       # unverified. G.C.SET.Joker.
+tarot: "#A782D1"       # unverified. G.C.SET.Tarot.
+planet: "#13AFCE"      # unverified. G.C.SET.Planet.
+spectral: "#4584FA"    # unverified. G.C.SET.Spectral.
+voucher: "#CB724C"     # unverified. Game voucher brown-orange.
+pack: "#646EB7"        # unverified. G.C.BOOSTER.
+hand_type: "#E58E21"   # given by the user (orange). Poker hand names.

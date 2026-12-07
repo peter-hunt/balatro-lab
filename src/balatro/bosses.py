@@ -70,7 +70,12 @@ def is_face(card: Card) -> bool:
 
 def _debuffed(state: RunState, card: Card, boss: str | None) -> bool:
     if boss == "verdant_leaf":  # every card, until a Joker is sold in this blind
-        return state.round is not None and not state.round.verdant_cleared
+        r = state.round
+        return (
+            r is not None
+            and not r.verdant_cleared
+            and not any(card is c for c in r.verdant_exempt)
+        )
     if boss in SUIT_DEBUFFS:
         return not card.is_stone() and card.suit is SUIT_DEBUFFS[boss]
     if boss == "the_plant":
@@ -201,13 +206,18 @@ def joker_sold(state: RunState) -> RunState:
 
 
 def matador_triggered(
-    state: RunState, store: ContentStore, played: tuple[Card, ...], hand_type: HandType
+    state: RunState,
+    store: ContentStore,
+    played: tuple[Card, ...],
+    hand_type: HandType,
+    scoring_indices: tuple[int, ...] | None = None,
 ) -> bool:
     """Matador: the played hand triggered the Boss Blind's ability. Only blinds marked
     matador_compatible in blinds.yaml can trigger it. The Psychic, Eye and Mouth trigger on a void
     play; The Ox on its fixed hand; the debuffing blinds when a played card is debuffed; The Arm
     when the hand's level can drop (level 2 or up); The Flint on every hand. Verdant Leaf counts
     as a debuffing blind (a played card is debuffed until a Joker is sold; the wiki's trigger).
+    A debuffing blind triggers only if a debuffed card scores (wiki: a debuffed kicker does not).
     Read before the hand is recorded (void_play needs the blind's earlier hand types)."""
     boss = boss_id(state)
     if boss is None or not store.blinds[boss].matador_compatible:
@@ -217,7 +227,8 @@ def matador_triggered(
     if boss == "the_ox":
         return state.ox_hand == hand_type
     if boss in _DEBUFF_BOSSES:
-        return any(card.debuffed for card in played)
+        scoring = range(len(played)) if scoring_indices is None else scoring_indices
+        return any(played[i].debuffed for i in scoring)
     if boss == "the_arm":  # wiki, Matador: only when the hand's level can drop, i.e. level 2 or up
         return state.hand_levels[hand_type].level >= 2
     return boss == "the_flint"

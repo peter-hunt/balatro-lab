@@ -12,7 +12,7 @@ The tests lock this in:
   4. Held-in-hand cards, in hand order. For each card:
        its held enhancement (Steel), then each joker's on_card_held hook, in slot order.
   5. Independent jokers, in slot order, after the held cards (on_independent).
-  6. Consumable effects, Observatory (not implemented yet).
+  6. Consumable effects, Observatory's planet multiplier (consumable_x_mult).
   7. Plasma balance, if the run's deck has it: chips and mult both become their average.
   8. total = floor(chips * mult)
 
@@ -20,7 +20,7 @@ Plasma balancing (stage 7, the Plasma Deck) averages chips and mult before the p
 A debuffed joker (Perishable, past its rounds) is skipped entirely, like a debuffed card.
 A joker's own edition (Foil, Holographic, Polychrome) applies in stage 5, right after that
 joker's own effect. Negative has no scoring effect.
-Not implemented yet: boss blind effects (wiki stage 1), Observatory's planet multiplier (stage 6).
+Boss blind effects (wiki stage 1) are applied by bosses.py around this module.
 
 An Effect applies as: chips += effect.chips, mult = (mult + effect.mult) * effect.x_mult.
 The tally is running, so order changes the result when multiplicative effects are involved.
@@ -111,7 +111,7 @@ GLASS_BREAK_ODDS = 4  # Glass: 1 in 4 chance to break after the hand (wiki: Glas
 
 def _card_chance(ctx: JokerContext, key: str, n: int) -> bool:
     """A "1 in n" chance for a card-level roll (Lucky, Glass), read from the group's seed
-    (joker_chance.py draws the seed; Oops! All 6s doubles it, as for jokers). Keys start with
+    (random_jokers.py draws the seed; Oops! All 6s doubles it, as for jokers). Keys start with
     "enh|" so they never collide with a joker's keys, which start with its slot number."""
     winners = 2 if ctx.odds_doubled else 1
     return keyed_value(ctx.roll_seed, key) % n < winners
@@ -203,7 +203,7 @@ def score_hand(
             label = f"card:{i}" if r == 0 else f"retrigger{r}:card:{i}"
             if r > 0:  # a marker: this card's effects run again
                 steps.append(ScoreStep(f"{label}:repeat", tally.chips, tally.mult, Effect()))
-            # Each repeat of a card rolls its own chances (joker_chance.py): the roll tag names
+            # Each repeat of a card rolls its own chances (random_jokers.py): the roll tag names
             # the card's position and the repeat.
             card_ctx = replace(ctx, roll_tag=f"p{i}r{r}")
             tally = _apply(tally, Effect(chips=card.chips()), steps, label)

@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from balatro import joker_destruction
 from balatro.actions import Discard, PlayCards, SelectBlind
 from balatro.content.loader import load_content
 from balatro.engine import _finish_round, apply_fire, new_run, step
 from balatro.enums import BlindKind, HandType, Phase
+from balatro.joker_classes import destruction_jokers
 from balatro.jokers import (
     JOKER_CLASSES,
     NEGATIVE,
@@ -19,6 +19,7 @@ from balatro.jokers import (
     make_joker,
     sell_values,
 )
+from balatro.rng import RngState
 from tests.helpers import card, cards, started_run
 
 STORE = load_content()
@@ -366,8 +367,8 @@ def test_destruction_skips_an_eternal_joker_in_fire():
 def test_pool_spectrals_and_commons_are_implemented():
     from balatro import consumables
 
-    assert all(consumables.implemented(STORE, sid) for sid in joker_destruction.SPECTRAL_POOL)
-    assert sum(1 for j in joker_destruction.COMMON_JOKERS if j in JOKER_CLASSES) >= 2
+    assert all(consumables.implemented(STORE, sid) for sid in destruction_jokers.SPECTRAL_POOL)
+    assert sum(1 for j in destruction_jokers.COMMON_JOKERS if j in JOKER_CLASSES) >= 2
 
 
 def test_deck_size_is_unchanged_by_a_non_destroying_play():
@@ -375,3 +376,28 @@ def test_deck_size_is_unchanged_by_a_non_destroying_play():
     out = play(state, 0)
     assert len(out.deck_cards) == len(state.deck_cards)
     assert out.phase is Phase.PLAYING
+
+
+def test_riff_raff_skips_owned_jokers_without_showman_and_cavendish_until_extinct():
+    state = with_jokers(new_run(42, STORE), make_joker("riff_raff"))
+    state = replace(state, rules=replace(state.rules, joker_slots=5))
+    for seed in range(12):
+        run = replace(state, rng=RngState(seed))
+        out = select_small(run)
+        ids = [j.id for j in out.jokers]
+        assert "cavendish" not in ids
+        assert len(set(ids)) == len(ids) or ids.count("joker") > 1  # no repeats except the fallback
+    extinct = replace(state, gros_michel_extinct=True)
+    assert all(
+        "gros_michel" not in [j.id for j in select_small(replace(extinct, rng=RngState(s))).jokers]
+        for s in range(12)
+    )
+
+
+def test_gros_michel_extinction_sets_the_run_flag_and_swaps_the_pool():
+    from balatro import shop
+
+    assert "cavendish" not in shop.joker_pool(STORE, "common", set())
+    assert "gros_michel" in shop.joker_pool(STORE, "common", set())
+    assert "cavendish" in shop.joker_pool(STORE, "common", set(), extinct=True)
+    assert "gros_michel" not in shop.joker_pool(STORE, "common", set(), extinct=True)

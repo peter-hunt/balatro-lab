@@ -70,7 +70,7 @@ FREE_EDITION_TAGS = {
 
 def draw_tag(state: RunState, store: ContentStore) -> tuple[str, RunState]:
     """Draw the tag for a skip: each tag this ante can offer has the same chance."""
-    eligible = sorted(t.id for t in store.tags.values() if t.min_ante <= state.ante)
+    eligible = sorted(t.id for t in store.tags.values() if t.min_ante <= max(state.ante, 1))
     if not eligible:
         raise ValueError(f"no tag is offered in ante {state.ante}")
     index, rng = state.rng.draw_index(stream_key("tags", ante=state.ante), len(eligible))
@@ -134,7 +134,7 @@ def _top_up(state: RunState, store: ContentStore) -> RunState:
         owned = {joker.id for joker in state.jokers}
         pool = [
             jid
-            for jid in shop.joker_pool(store, "common", owned)
+            for jid in shop.joker_pool(store, "common", owned, extinct=state.gros_michel_extinct)
             if shop.joker_implemented(store, jid)
         ]
         if not pool:
@@ -218,7 +218,7 @@ def _free_joker(rarity: str) -> ShopHandler:
         }
         pool = [
             jid
-            for jid in shop.joker_pool(store, rarity, on_screen)
+            for jid in shop.joker_pool(store, rarity, on_screen, extinct=state.gros_michel_extinct)
             if shop.joker_implemented(store, jid)
         ]
         if not pool:

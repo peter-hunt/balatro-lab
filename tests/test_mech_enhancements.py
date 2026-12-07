@@ -12,7 +12,7 @@ from balatro.actions import PlayCards
 from balatro.cards import Deck
 from balatro.content.loader import load_content
 from balatro.engine import _joker_round_end, step
-from balatro.joker_rounds import Seltzer
+from balatro.joker_classes.round_end_jokers import Seltzer
 from balatro.jokers import JokerContext, make_joker
 from balatro.rng import keyed_value
 from balatro.state import consumable_bonuses

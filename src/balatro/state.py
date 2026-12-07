@@ -66,10 +66,13 @@ class RoundState:
     # Castle's suit this round (weighted by the deck at round start; None without Castle).
     round_suit: Suit | None = None
     # The boss's effect is off for this blind (Luchador sold, Chicot). bosses.boss_id reads None
-    # while it is set; the boss's reward is still paid (joker_mech_c.disable_boss).
+    # while it is set; the boss's reward is still paid (special_jokers.disable_boss).
     boss_disabled: bool = False
     # Verdant Leaf: True once a Joker has been sold in this blind, which lifts the debuff.
     verdant_cleared: bool = False
+    # Cards added at blind select (Marble Joker's Stone card): Verdant Leaf does not debuff them
+    # (wiki, Verdant Leaf). Compared by identity.
+    verdant_exempt: tuple[Card, ...] = ()
     # Cerulean Bell: the card that must be in every play and discard (plain, as in the deck).
     # The engine picks a new one when it is no longer in hand (bosses.ensure_forced).
     forced_card: Card | None = None
@@ -97,6 +100,9 @@ class PackState:
     choices: tuple[PackChoice, ...]
     picks_remaining: int  # mega packs allow more than one pick
     return_phase: Phase  # usually SHOP
+    # Arcana and Spectral packs: hand-size cards drawn at random from the run's deck when the pack
+    # opens. Tarots and spectrals that act on cards act on these, by position (packs.hand_view).
+    hand: tuple[Card, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,6 +146,9 @@ class RunState:
     # id in data/stakes.yaml. Stake effects (such as Eternal stickers in the shop) follow it.
     stake: str = "white"
     deck_cards: tuple[Card, ...] = field(default_factory=lambda: Deck.standard().cards)
+    # Gros Michel has destroyed itself this run: it leaves the pool and Cavendish enters it.
+    gros_michel_extinct: bool = False
+    deck_start_size: int = 52  # the deck's card count at the start of the run (Erosion)
     hand_levels: dict[HandType, HandLevel] = field(default_factory=dict)
     # Hand types played (evaluated top type, not discards) at least once this run.
     # Gates planets with requires_played. Kept for the whole run, across blinds and antes.
@@ -150,6 +159,9 @@ class RunState:
     # than `consumables`: a missing entry is 0. Use consumable_bonuses() to read it padded, and
     # move or drop entries together with `consumables` (sell, use, move).
     consumable_sell_bonus: tuple[int, ...] = ()
+    # Which consumables are Negative (Perkeo's copies), in slot order; missing entries are False.
+    # A Negative consumable adds one slot while held (wiki, Negative). Use consumable_negatives().
+    consumable_negative: tuple[bool, ...] = ()
     # Owned voucher ids (base or upgraded). A voucher's permanent rule changes are applied to
     # `rules` when bought; ongoing effects are read from this set.
     vouchers: frozenset[str] = frozenset()
@@ -187,12 +199,34 @@ class RunState:
     tags: tuple[str, ...] = ()  # ids in tags.yaml
     # Blinds entered this run, counted from 1. Goes up each time a blind is selected to play.
     round_number: int = 0
+    # Unlock tracking (unlocks.py). `stats` counts this run; the profile fields are what the
+    # profile held when the run began (empty on a fresh profile).
+    stats: dict[str, int] = field(default_factory=dict)
+    profile_totals: dict[str, int] = field(default_factory=dict)
+    profile_unlocked: frozenset[str] = frozenset()
+    # The round-chosen picks of To Do List (a poker hand), Mail-In Rebate (a rank) and Castle (a
+    # suit). The game changes them at the end of a round, so the shop already shows the new pick;
+    # RoundState copies them when a blind starts (run_setup.refresh_round_choices).
+    todo_hand: HandType | None = None
+    mail_rank: Rank | None = None
+    castle_suit: Suit | None = None
 
 
 def consumable_bonuses(state: RunState) -> tuple[int, ...]:
     """Sell bonus of every consumable in slot order, padded with 0 (consumable_sell_bonus)."""
     bonus = state.consumable_sell_bonus
     return tuple(bonus[i] if i < len(bonus) else 0 for i in range(len(state.consumables)))
+
+
+def consumable_negatives(state: RunState) -> tuple[bool, ...]:
+    """Negative flag of every consumable in slot order, padded with False."""
+    flags = state.consumable_negative
+    return tuple(flags[i] if i < len(flags) else False for i in range(len(state.consumables)))
+
+
+def consumable_capacity(state: RunState) -> int:
+    """Consumable slots: the rules' count plus one for each held Negative consumable."""
+    return state.rules.consumable_slots + sum(consumable_negatives(state))
 
 
 def require_round(state: RunState) -> RoundState:

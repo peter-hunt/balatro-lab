@@ -3,7 +3,7 @@ Joker), and scaling state (Ride the Bus, Green Joker, Hologram, Vampire, Obelisk
 Campfire, Ramen, Ice Cream, Red Card, Flash Card, Constellation, Fortune Teller, Hit the Road,
 Glass Joker, Steel Joker, Stone Joker, Throwback, Castle, Bull, Blue Joker, Erosion, Popcorn,
 Swashbuckler, Wee Joker, Runner, Square Joker, Spare Trousers). Destruction and creation (family 9)
-is in joker_destruction.py.
+is in destruction_jokers.py.
 
 Each class is registered with @register_joker. Importing this module (from jokers.py) registers
 them. Joker state lives on the instance counter (`JokerInstance.counter`): an integer, in units of
@@ -11,9 +11,9 @@ the joker's step where the text gives a fractional step (Obelisk, X0.2 per hand,
 
 Random picks (Tarots, Spectrals, Common jokers, Madness's target, Invisible Joker's copy) are seeded
 draws, never a counter rotation. Tarots are drawn by the engine from the run's stream (the
-RANDOM_TAROT sentinel). Hooks read their picks from the group seed (joker_chance.py: `roll` and
+RANDOM_TAROT sentinel). Hooks read their picks from the group seed (random_jokers.py: `roll` and
 `raw`). The wiki is the source for each rule; engine choices where it is silent are in
-docs/mechanism_questions.md.
+docs/design.md section 17 and docs/mechanism_questions.md.
 
 Lucky Cat (`on_lucky_trigger`) and Vampire (`strip_enhancements`) are wired through scoring.py.
 Mr. Bones is a rule in `prevent_death`, called by the engine's loss path.
@@ -25,9 +25,9 @@ from collections.abc import Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, ClassVar
 
-from balatro import joker_chance  # a module import: joker_chance and this module import each other
 from balatro.cards import Card
 from balatro.enums import HandType, Rank, Suit
+from balatro.joker_classes import random_jokers  # the two modules import each other
 from balatro.jokers import (
     NEGATIVE,
     Effect,
@@ -70,7 +70,7 @@ def _majority_suit(cards: Sequence[Card]) -> Suit:
 def duplicate_on_sell(state: RunState, store: ContentStore, sold: JokerInstance) -> RunState:
     """Invisible Joker: sold after 2 rounds, it duplicates a random joker (wiki: "Duplicate a
     random Joker"). `state` is the state after the sale, so the sold joker is not in the pool.
-    The pick is one seed from the effect stream (joker_chance.next_seed) and a keyed roll, like
+    The pick is one seed from the effect stream (random_jokers.next_seed) and a keyed roll, like
     the hooks. The copy keeps the source's counter, edition (Negative removed), stickers and sell
     bonus; a copy of an Invisible Joker starts its own counter at 0. Nothing happens with no room
     or no joker."""
@@ -78,7 +78,7 @@ def duplicate_on_sell(state: RunState, store: ContentStore, sold: JokerInstance)
         return state
     if joker_slots_used(state.jokers) >= joker_slots_total(state.rules.joker_slots, state.jokers):
         return state
-    seed, rng = joker_chance.next_seed(state.rng, state.ante)
+    seed, rng = random_jokers.next_seed(state.rng, state.ante)
     state = replace(state, rng=rng)
     source = state.jokers[keyed_value(seed, "invisible_copy") % len(state.jokers)]
     copy = replace(
@@ -425,7 +425,8 @@ class GlassJoker(JokerBase):
     X_PER_BREAK: ClassVar[float] = 0.75  # "gains <xmult>X0.75 Mult</xmult> for every Glass Card..."
 
     def on_card_destroyed(self, ctx: JokerContext, card: Card) -> Effect | None:
-        if card.enhancement == "glass":
+        # Wiki bug (Glass_cards): Glass destroyed by a Spectral card does not scale it.
+        if card.enhancement == "glass" and not ctx.destroyed_by_spectral:
             return Effect(counter=1)
         return None
 
@@ -526,16 +527,15 @@ class BlueJoker(JokerBase):
 
 @register_joker
 class Erosion(JokerBase):
-    """Erosion: +4 Mult for each card below the starting deck size (52) in the full deck."""
+    """Erosion: +4 Mult for each card below the run's starting deck size in the full deck."""
 
     id: ClassVar[str] = "erosion"
     MULT_PER_CARD: ClassVar[int] = 4  # "<mult>+4 Mult</mult> for each card below"
-    DECK_START: ClassVar[int] = 52  # the standard deck's size; decks that start smaller differ
 
     def on_independent(
         self, ctx: JokerContext, played: list[Card], scoring_cards: list[Card]
     ) -> Effect | None:
-        below = max(0, self.DECK_START - len(ctx.full_deck))
+        below = max(0, ctx.deck_start_size - len(ctx.full_deck))
         return Effect(mult=self.MULT_PER_CARD * below)
 
 

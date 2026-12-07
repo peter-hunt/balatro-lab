@@ -38,12 +38,12 @@ from balatro import (
     consumables,
     decks,
     economy,
-    joker_mech_c,
-    joker_state,
     packs,
+    screens,
     shop,
     stickers,
     tags,
+    unlocks,
 )
 from balatro.actions import (
     Action,
@@ -65,12 +65,15 @@ from balatro.actions import (
 )
 from balatro.cards import Card, replace_first
 from balatro.consumables import (
+    blue_seal_planets,
     purple_seal_tarots,
     shift_hand_level,
 )
 from balatro.content.registry import ContentStore
 from balatro.enums import BlindKind, Phase
 from balatro.hands import contained_hands, evaluate
+from balatro.joker_classes import scaling_jokers, special_jokers
+from balatro.joker_classes.round_end_jokers import Matador
 from balatro.joker_events import (
     _fire_destroyed,
     _joker_ctx,
@@ -80,7 +83,6 @@ from balatro.joker_events import (
     apply_fire,
     fire_event,
 )
-from balatro.joker_rounds import Matador
 from balatro.jokers import (
     FireResult,
     JokerBase,
@@ -96,16 +98,16 @@ from balatro.legal import (  # noqa: F401  (re-exported: the public API and test
     legal_actions,
 )
 from balatro.run_setup import (  # noqa: F401  (re-exported, as above)
+    _BLIND_INDEX,
     BLUE_STAKE_LEVEL,
-    _castle_suit,
-    _round_choices,
     eval_rules_for,
     initial_hand_levels,
     new_run,
+    refresh_round_choices,
     start_round,
 )
 from balatro.scoring import ScoreBreakdown, score_hand
-from balatro.state import RunState, consumable_bonuses
+from balatro.state import RunState, consumable_bonuses, consumable_negatives
 from balatro.vouchers import observatory_mult
 
 # The public API. Names moved to legal.py, run_setup.py and joker_events.py stay importable here.
@@ -144,10 +146,22 @@ RoundEndStage = Callable[[RunState, ContentStore], tuple[RunState, list[tuple[st
 
 def step(state: RunState, store: ContentStore, action: Action) -> StepResult:
     """Apply one action, then settle the loop. Raises ValueError if the action is not legal."""
-    if action not in legal_actions(state, store):
+    # A play's order is the player's: the cards trigger in the order given, so the order does not
+    # have to be the sorted one that legal_actions lists.
+    checked = (
+        PlayCards(tuple(sorted(action.indices))) if isinstance(action, PlayCards) else action
+    )
+    if checked not in legal_actions(state, store):
         raise ValueError(f"illegal action {action!r} in phase {state.phase.value}")
     handler = _HANDLERS[type(action)]
-    return _settle(handler(state, store, action), store)
+    result = _settle(handler(state, store, action), store)
+    new_state = unlocks.track(state, action, result.state)
+    if new_state.round is None:  # a joker bought in the shop gets its pick at once
+        new_state = refresh_round_choices(
+            new_state, store, ante=new_state.ante, blind=_BLIND_INDEX[new_state.next_blind],
+            redraw=False,
+        )
+    return replace(result, state=new_state)
 
 
 
@@ -176,10 +190,11 @@ def _settle(result: StepResult, store: ContentStore) -> StepResult:
         and s.round.chips_scored < s.round.blind.target_chips
         and (s.round.hands_left == 0 or not s.round.hand)
     ):
-        s = joker_state.prevent_death(s, store)  # Mr. Bones: a lost round can be won instead
+        s = scaling_jokers.prevent_death(s, store)  # Mr. Bones: a lost round can be won instead
     if s.phase is Phase.PLAYING and s.round is not None:
         r = s.round
         if r.chips_scored >= r.blind.target_chips:
+            s = blue_seal_planets(s, store)
             s, rental = stickers.round_end(s, store)
             s, gold = economy.gold_cards(s, store)
             s, entries = _finish_round(s, store, won=True)
@@ -198,6 +213,12 @@ def _finish_round(
     for stage in _ROUND_END_STAGES:
         state, stage_entries = stage(state, store)
         entries.extend(stage_entries)
+    # Printed in the order of templates/cash_out.txt, whatever order the stages paid in.
+    entries = [entries[i] for i in screens.cash_out_order([label for label, _ in entries])]
+    # To Do List, Mail-In Rebate and Castle change their pick at the end of the round.
+    state = refresh_round_choices(
+        state, store, ante=state.ante, blind=_BLIND_INDEX[state.round.blind.kind], redraw=True
+    ) if state.round is not None else state
     if state.round is None:
         raise RuntimeError("invariant: state.round is None")
     kind = state.round.blind.kind
@@ -231,7 +252,12 @@ def _select_blind(state: RunState, store: ContentStore, action: SelectBlind) -> 
     new_state = start_round(state, store, state.next_blind)
     new_state, ctx = _rolled(new_state, _joker_ctx(new_state, store))
     result = fire(new_state.jokers, store, lambda joker: joker.on_blind_select(ctx))
+    before = len(new_state.deck_cards)
     new_state = apply_fire(new_state, store, result)
+    if new_state.round is not None and len(new_state.deck_cards) > before:
+        # Cards added at blind select (Marble Joker) escape Verdant Leaf's debuff.
+        added = new_state.deck_cards[before:]
+        new_state = replace(new_state, round=replace(new_state.round, verdant_exempt=added))
     return StepResult(new_state, 0.0, False, {"blind": state.next_blind.value})
 
 
@@ -275,7 +301,9 @@ def _play(state: RunState, store: ContentStore, action: PlayCards) -> StepResult
         contained=contained_hands(played, eval_rules),
         is_final_hand=r.hands_left - 1 == 0,
         hands_left=r.hands_left - 1,
-        boss_triggered=bosses.matador_triggered(state, store, tuple(played), hand.hand_type),
+        boss_triggered=bosses.matador_triggered(
+            state, store, tuple(played), hand.hand_type, hand.scoring_indices
+        ),
     )
     ctx = replace(
         ctx,
@@ -284,7 +312,7 @@ def _play(state: RunState, store: ContentStore, action: PlayCards) -> StepResult
         held=tuple(remaining),
         scoring=tuple(played[i] for i in hand.scoring_indices),
     )
-    state, ctx = _rolled(state, ctx)  # this hand's rolls (joker_chance.py)
+    state, ctx = _rolled(state, ctx)  # this hand's rolls (random_jokers.py)
     # Space Joker and the like: levels gained before the hand scores, so it scores at the new level.
     upgrades = sum(joker.upgrades_played_hand(ctx) for joker in live_jokers)
     if upgrades:
@@ -338,6 +366,13 @@ def _play(state: RunState, store: ContentStore, action: PlayCards) -> StepResult
     if new_state.round is None:
         raise RuntimeError("invariant: new_state.round is None")
     hand_now = _without(new_state.round.hand, hooked)
+    vacated = set(action.indices)
+    if len(new_state.round.hand) == len(remaining):
+        # Original positions of the hooked cards: they sit in the hand left after the play.
+        kept_positions = [i for i in range(len(r.hand)) if i not in vacated]
+        vacated |= {kept_positions[j] for j in hooked}
+    else:  # a joker changed the hand: no stable positions, so the refill is appended
+        vacated = set()
     if hooked:
         gone = tuple(new_state.round.hand[i] for i in hooked)
         new_state = replace(
@@ -352,7 +387,13 @@ def _play(state: RunState, store: ContentStore, action: PlayCards) -> StepResult
             new_state.jokers, store, lambda joker: joker.on_discard(hook_ctx, list(gone))
         )
         new_state = apply_fire(new_state, store, hook_result)
-    new_state = _draw_into_hand(new_state, hand_now, r.hand_size - len(hand_now), after_play=True)
+    new_state = _draw_into_hand(
+        new_state,
+        hand_now,
+        r.hand_size - len(hand_now),
+        after_play=True,
+        slots=(r.hand, vacated) if vacated else None,
+    )
     new_state = bosses.ensure_forced(new_state)  # Cerulean Bell: a new forced card if it was played
     if not void:  # jokers that create or destroy after the hand (Sixth Sense, Seance, ...)
         resolved = fire(new_state.jokers, store, lambda joker: joker.on_hand_resolved(ctx, played))
@@ -404,11 +445,35 @@ def _apply_scoring_changes(
     return apply_fire(state, store, result)
 
 
+def _fill_slots(
+    original: tuple[Card, ...], vacated: set[int], dealt: tuple[Card, ...]
+) -> tuple[Card, ...]:
+    """The hand with each new card in the slot a played or discarded card left, leftmost first.
+    Cards that were not played keep their positions. Extra new cards go at the end; slots left
+    empty (the deck ran out) close up."""
+    new = iter(dealt)
+    out: list[Card] = []
+    for i, card in enumerate(original):
+        if i not in vacated:
+            out.append(card)
+        elif (fresh := next(new, None)) is not None:
+            out.append(fresh)
+    out.extend(new)
+    return tuple(out)
+
+
 def _draw_into_hand(
-    state: RunState, hand: tuple[Card, ...], count: int, *, after_play: bool
+    state: RunState,
+    hand: tuple[Card, ...],
+    count: int,
+    *,
+    after_play: bool,
+    slots: tuple[tuple[Card, ...], set[int]] | None = None,
 ) -> RunState:
     """Draw from the round's deck into `hand`. The Serpent draws after a play or a discard; The Fish
-    makes the cards drawn after a play face down (`after_play`)."""
+    makes the cards drawn after a play face down (`after_play`). With `slots` (the hand before the
+    action and the positions it vacated) the new cards fill those positions; without it they are
+    added at the end."""
     if state.round is None:
         raise RuntimeError("invariant: state.round is None")
     count = bosses.draws_after_play(state, count)
@@ -416,7 +481,8 @@ def _draw_into_hand(
     dealt, state = bosses.deal(state, drawn, first_hand=False, after_play=after_play)
     if state.round is None:
         raise RuntimeError("invariant: state.round is None")
-    return replace(state, round=replace(state.round, deck=deck, hand=hand + dealt))
+    new_hand = _fill_slots(slots[0], slots[1], dealt) if slots else hand + dealt
+    return replace(state, round=replace(state.round, deck=deck, hand=new_hand))
 
 
 def _discard(state: RunState, store: ContentStore, action: Discard) -> StepResult:
@@ -433,7 +499,11 @@ def _discard(state: RunState, store: ContentStore, action: Discard) -> StepResul
         discards_used=r.discards_used + 1,
     )
     new_state = _draw_into_hand(
-        replace(state, round=new_round), remaining, len(discarded), after_play=False
+        replace(state, round=new_round),
+        remaining,
+        len(discarded),
+        after_play=False,
+        slots=(r.hand, set(action.indices)),
     )
     new_state = bosses.ensure_forced(new_state)  # Cerulean Bell: new forced card if it was thrown
     new_state = purple_seal_tarots(new_state, store, discarded)
@@ -458,12 +528,17 @@ def _sell_joker(state: RunState, store: ContentStore, action: SellJoker) -> Step
     sold = bosses.joker_sold(shop.sell_joker(state, store, action.slot))  # Verdant Leaf
     sold_instance = state.jokers[action.slot]
     new_state = fire_event(sold, store, lambda j, c: j.on_sell(c, "joker"))
-    # Invisible Joker duplicates a joker when it is sold (joker_state.duplicate_on_sell).
-    new_state = joker_state.duplicate_on_sell(new_state, store, sold_instance)
+    # Invisible Joker duplicates a joker when it is sold (scaling_jokers.duplicate_on_sell).
+    new_state = scaling_jokers.duplicate_on_sell(new_state, store, sold_instance)
     # Diet Cola (a Double Tag) and Luchador (disables the boss). A sold joker has no hooks.
     was_disabled = state.round is not None and state.round.disabled_joker == action.slot
-    new_state = joker_mech_c.after_sale(
-        new_state, store, sold_instance, was_disabled_slot=was_disabled
+    copied = bind_jokers(state.jokers, store)[action.slot]  # what a copier was copying
+    new_state = special_jokers.after_sale(
+        new_state,
+        store,
+        sold_instance,
+        was_disabled_slot=was_disabled,
+        copied_id=copied.id if copied.is_copy else None,
     )
     return StepResult(new_state, 0.0, False, {})
 
@@ -493,13 +568,18 @@ def _pick_pack_item(state: RunState, store: ContentStore, action: PickPackItem) 
     hanged: tuple[Card, ...] = ()
     if (
         choice.kind == "tarot"
-        and state.round is not None
         and consumables.effect_of(store, choice.item_id) == "tarot.destroy_cards"
     ):
-        hanged = tuple(state.round.hand[i] for i in action.targets)
+        source = state.round.hand if state.round is not None else state.pack.hand
+        hanged = tuple(source[i] for i in action.targets)
+    before = _hand_of(state)
+    spectral = False
     new_state = packs.pick_pack_item(state, store, action.choice, action.targets)
+    if choice.kind == "spectral" and _destroys_random(consumables.effect_of(store, choice.item_id)):
+        hanged = _vanished(before, new_state)
+        spectral = True
     if hanged:
-        new_state = _fire_destroyed(new_state, store, hanged)
+        new_state = _fire_destroyed(new_state, store, hanged, by_spectral=spectral)
     if choice.kind in ("tarot", "planet", "spectral"):
         kind = choice.kind
         new_state = fire_event(new_state, store, lambda j, c: j.on_consumable_used(c, kind))
@@ -512,6 +592,26 @@ def _skip_pack(state: RunState, store: ContentStore, action: SkipPack) -> StepRe
     return StepResult(new_state, 0.0, False, {})
 
 
+def _destroys_random(effect: str) -> bool:
+    """Familiar, Grim, Incantation and Immolate destroy random hand cards (Canio counts them)."""
+    return effect.startswith("spectral.destroy_random_add") or effect == (
+        "spectral.destroy_five_random_gain_20"
+    )
+
+
+def _hand_of(state: RunState) -> tuple[Card, ...]:
+    """The cards a consumable acts on: the round's hand, else the open pack's hand."""
+    if state.round is not None:
+        return state.round.hand
+    return state.pack.hand if state.pack is not None else ()
+
+
+def _vanished(before: tuple[Card, ...], state: RunState) -> tuple[Card, ...]:
+    """Hand cards (by identity) that a consumable removed from the hand."""
+    after = _hand_of(state)
+    return tuple(c for c in before if not any(c is n for n in after))
+
+
 def _use_consumable(state: RunState, store: ContentStore, action: UseConsumable) -> StepResult:
     item = state.consumables[action.slot]
     kind = consumables.kind_of(store, item).value
@@ -519,9 +619,14 @@ def _use_consumable(state: RunState, store: ContentStore, action: UseConsumable)
     hanged: tuple[Card, ...] = ()
     if state.round is not None and consumables.effect_of(store, item) == "tarot.destroy_cards":
         hanged = tuple(state.round.hand[i] for i in action.targets)
+    before = _hand_of(state)
+    spectral = False
     new_state = consumables.use_from_slot(state, store, action.slot, action.targets)
+    if _destroys_random(consumables.effect_of(store, item)):
+        hanged = _vanished(before, new_state)
+        spectral = True
     if hanged:
-        new_state = _fire_destroyed(new_state, store, hanged)
+        new_state = _fire_destroyed(new_state, store, hanged, by_spectral=spectral)
     new_state = fire_event(new_state, store, lambda j, c: j.on_consumable_used(c, kind))
     return StepResult(new_state, 0.0, False, {"used": item})
 
@@ -534,8 +639,13 @@ def _move_joker(state: RunState, store: ContentStore, action: MoveJoker) -> Step
 def _move_consumable(state: RunState, store: ContentStore, action: MoveConsumable) -> StepResult:
     consumables = _move(state.consumables, action.src, action.dst)
     bonus = _move(consumable_bonuses(state), action.src, action.dst)
+    flags = _move(consumable_negatives(state), action.src, action.dst)
     return StepResult(
-        replace(state, consumables=consumables, consumable_sell_bonus=bonus), 0.0, False, {}
+        replace(state, consumables=consumables, consumable_sell_bonus=bonus,
+                consumable_negative=flags),
+        0.0,
+        False,
+        {},
     )
 
 

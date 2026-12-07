@@ -109,7 +109,7 @@ def _playing_actions(state: RunState, store: ContentStore) -> tuple[Action, ...]
             if "eternal" not in joker.stickers
         )
     elif r.blind.boss_id is not None and not r.boss_disabled:
-        # Luchador: selling it in a boss blind disables that boss (joker_mech_c.after_sale).
+        # Luchador: selling it in a boss blind disables that boss (special_jokers.after_sale).
         actions.extend(
             SellJoker(slot)
             for slot, joker in enumerate(state.jokers)
@@ -152,8 +152,9 @@ def _pack_actions(state: RunState, store: ContentStore) -> tuple[Action, ...]:
     actions: list[Action] = []
     for choice_index, choice in enumerate(pack.choices):
         if choice.kind in ("tarot", "spectral"):
-            hand_size = len(state.round.hand) if state.round is not None else 0
-            options = consumables.target_options(state, store, choice.item_id, hand_size)
+            view = state if state.round is not None else packs.hand_view(state)
+            hand_size = len(view.round.hand) if view.round is not None else 0
+            options = consumables.target_options(view, store, choice.item_id, hand_size)
             actions.extend(PickPackItem(choice_index, targets) for targets in options)
         elif packs.can_pick(state, choice):
             actions.append(PickPackItem(choice_index))

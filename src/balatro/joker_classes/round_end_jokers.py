@@ -6,7 +6,7 @@ discard action (Mail-In Rebate counts per card). Retriggers return extra repeats
 or held card; the engine repeats the whole block (wiki, section 13). Seltzer's counter and
 Rocket's counter are per-run state on the instance (see jokers.JokerInstance).
 
-Not here: Business Card (its 1 in 2 chance waits for the chance helper in joker_chance.py),
+Not here: Business Card (its 1 in 2 chance waits for the chance helper in random_jokers.py),
 To the Moon's interest (paid in economy.interest, which counts owned To the Moon jokers).
 """
 from __future__ import annotations

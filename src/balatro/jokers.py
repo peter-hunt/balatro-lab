@@ -44,6 +44,7 @@ class Effect:
     sell_all: int = 0  # added to every owned joker's sell bonus (Gift Card)
     # World changes, applied by `fire` / the engine. Destruction skips Eternal jokers.
     destroy_self: bool = False  # Gros Michel, Cavendish, Mr. Bones, ...
+    extinct: bool = False  # the destruction is a natural extinction (Gros Michel, Cavendish)
     destroy_right: bool = False  # Ceremonial Dagger
     destroy_random: bool = False  # Madness: a random other joker (never Eternal)
     destroy_pick: int = 0  # the roll that picks that joker: pool[destroy_pick % len(pool)]
@@ -96,6 +97,11 @@ class JokerContext:
     jokers: tuple[JokerInstance, ...] = ()  # the owned jokers, in slot order
     sell_values: tuple[int, ...] = ()  # each owned joker's sell price, in slot order
     full_deck: tuple[Card, ...] = ()  # every card the run owns (for deck-counting jokers)
+    # The card was destroyed by a Spectral card; Glass Joker misses these (wiki bug, Glass_cards).
+    destroyed_by_spectral: bool = False
+    showman: bool = False  # Showman is owned: created jokers may repeat
+    gros_michel_extinct: bool = False  # Gros Michel is gone for the run, Cavendish may spawn
+    deck_start_size: int = 52  # the run's starting deck size (Erosion)
     deck_remaining: int = 0  # cards left in the round's draw pile
     hand_size: int = 0  # cards dealt per round this round
     blinds_skipped: int = 0  # Small and Big Blinds skipped this run (Throwback)
@@ -110,9 +116,9 @@ class JokerContext:
     held: tuple[Card, ...] = ()
     # The scoring cards of the hand being played (Photograph). Empty when not given.
     scoring: tuple[Card, ...] = ()
-    # Probability (joker_chance.py). Oops! All 6s doubles every "1 in N" chance.
+    # Probability (random_jokers.py). Oops! All 6s doubles every "1 in N" chance.
     odds_doubled: bool = False
-    # Per-group roll seed, drawn by the engine from the effect stream (joker_chance.next_seed).
+    # Per-group roll seed, drawn by the engine from the effect stream (random_jokers.next_seed).
     roll_seed: int = 0
     # Which card the hook is for inside one hand: "p<index>r<repeat>" (played) or
     # "h<index>r<repeat>" (held); empty for hooks that are not per card.
@@ -344,13 +350,13 @@ class PassiveMods:
     pareidolia: bool = False
     splash: bool = False
     smeared: bool = False
-    # Probability and shop rules (joker_chance.py). The flags do not stack (several owners are
+    # Probability and shop rules (random_jokers.py). The flags do not stack (several owners are
     # the same as one). Credit Card is a count: each card adds its own -$20 of debt.
     odds_doubled: bool = False  # Oops! All 6s: every "1 in N" chance is "2 in N"
     credit_cards: int = 0  # Credit Card: each owned card lets you go $20 further into debt
     showman: bool = False  # Showman: jokers, tarots, planets and spectrals may repeat (shop/packs)
     astronomer: bool = False  # Astronomer: Planet cards and Celestial packs cost $0 in the shop
-    bosses_disabled: bool = False  # Chicot: every Boss Blind's effect is off (joker_mech_c)
+    bosses_disabled: bool = False  # Chicot: every Boss Blind's effect is off (special_jokers)
 
     def __add__(self, other: PassiveMods) -> PassiveMods:
         return PassiveMods(
@@ -433,7 +439,7 @@ def bind_jokers(
     bound = []
     for slot in range(len(instances)):
         behavior = _bind_slot(slot, instances, store, table, ())
-        behavior.slot = slot  # the joker's position keys its rolls (joker_chance.py)
+        behavior.slot = slot  # the joker's position keys its rolls (random_jokers.py)
         bound.append(behavior)
     return tuple(bound)
 
@@ -530,6 +536,7 @@ class FireResult:
     sell_all: int = 0
     # Consumable ids to add with no room check (Perkeo's Negative copy).
     negative_consumables: tuple[str, ...] = ()
+    extinct_ids: tuple[str, ...] = ()  # ids of jokers that went extinct (and were destroyed)
 
 
 def fire(
@@ -542,7 +549,7 @@ def fire(
 
     Money, world changes and state changes come back in the result. `choose` picks one slot out
     of a list of candidates for Madness-style random destruction; by default the hook's own
-    `destroy_pick` (a seeded roll, see joker_chance.py) picks it.
+    `destroy_pick` (a seeded roll, see random_jokers.py) picks it.
     Destruction happens after every hook has run, so slots stay valid while hooks run, and
     Eternal jokers are never destroyed.
     """
@@ -560,6 +567,7 @@ def fire(
     hands_added = 0
     discards_lost = False
     sell_all = 0
+    extinct_slots: list[int] = []
     random_sources: list[tuple[int, int]] = []  # (slot, pick roll) of each random destruction
     bound = bind_jokers(instances, store)
     for slot, joker in enumerate(bound):
@@ -578,6 +586,8 @@ def fire(
         sell_all += effect.sell_all
         if effect.destroy_self:
             destroyed.add(slot)
+            if effect.extinct:
+                extinct_slots.append(slot)
         if effect.destroy_right and slot + 1 < len(instances):
             destroyed.add(slot + 1)
         if effect.destroy_random:
@@ -607,6 +617,7 @@ def fire(
         destroyed.add(pick)
     # Eternal jokers are protected from every kind of destruction.
     destroyed = {slot for slot in destroyed if not _is_eternal(instances[slot])}
+    extinct_ids = tuple(instances[s].id for s in extinct_slots if s in destroyed)
     new_jokers = apply_updates(instances, updates)
     survivors = tuple(joker for slot, joker in enumerate(new_jokers) if slot not in destroyed)
     return FireResult(
@@ -623,6 +634,7 @@ def fire(
         added_to_hand=tuple(to_hand),
         sell_all=sell_all,
         negative_consumables=tuple(negative_consumables),
+        extinct_ids=extinct_ids,
     )
 
 
@@ -732,11 +744,13 @@ def active_jokers(jokers: Sequence[JokerBase], store: ContentStore) -> tuple[Jok
 
 # Joker classes live in their own modules; importing them here registers them. Kept at the end
 # so those modules can import the base classes above.
-from balatro import (  # noqa: E402,F401
-    joker_chance,
-    joker_destruction,
-    joker_families,
-    joker_mech_c,
-    joker_rounds,
-    joker_state,
+from balatro.joker_classes import (  # noqa: E402,F401
+    destruction_jokers,
+    flat_jokers,
+    hand_type_jokers,
+    per_card_jokers,
+    random_jokers,
+    round_end_jokers,
+    scaling_jokers,
+    special_jokers,
 )

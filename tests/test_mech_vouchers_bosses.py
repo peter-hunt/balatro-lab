@@ -302,3 +302,48 @@ def test_hieroglyph_does_not_redraw_the_boss():
     assert bought.ante == 2
     assert bought.ante_boss == boss
     assert bought.boss_counts == counts
+
+
+def test_verdant_leaf_does_not_debuff_the_marble_joker_stone_card():
+    """Wiki, Verdant Leaf: the card Marble Joker adds this blind is not debuffed."""
+    from balatro.actions import SelectBlind
+    from balatro.enums import BlindKind
+    from balatro.run_setup import new_run
+
+    run = replace(new_run(5, STORE), jokers=(make_joker("marble_joker"),))
+    run = replace(run, ante_boss="verdant_leaf", next_blind=BlindKind.BOSS)
+    after = step(run, STORE, SelectBlind()).state
+    assert after.round is not None
+    stone = after.round.verdant_exempt
+    assert len(stone) == 1 and stone[0].is_stone()
+    dealt, _ = bosses.deal(after, stone, first_hand=False, after_play=False)
+    assert not dealt[0].debuffed
+    other, _ = bosses.deal(after, (card("9D"),), first_hand=False, after_play=False)
+    assert other[0].debuffed
+
+
+def _pillar_state(marked: list[str], texts: list[str]):
+    state = with_hand(started_run(42, STORE), texts, boss="the_pillar")
+    return replace(state, ante_played=tuple(card(t) for t in marked))
+
+
+def test_pillar_mark_survives_a_rank_suit_edition_or_seal_change_but_not_an_enhancement():
+    from balatro import consumables
+
+    state = _pillar_state(["KH"], ["KH", "2C"])
+    moved = consumables._set_hand(state, {0: replace(card("KH"), edition="foil", seal="red")})
+    assert moved.ante_played == (replace(card("KH"), edition="foil", seal="red"),)
+    enhanced = consumables._set_hand(state, {0: replace(card("KH"), enhancement="bonus")})
+    assert enhanced.ante_played == ()
+
+
+def test_death_copies_the_pillar_mark_in_both_directions():
+    from balatro import consumables
+
+    marked = _pillar_state(["KH"], ["2C", "KH"])
+    after = consumables._death(marked, (0, 1))  # 2C becomes KH: marked
+    assert after.round is not None
+    assert after.round.hand[0].debuffed is False  # the engine only derives it on the next deal
+    assert card("KH") in after.ante_played and len(after.ante_played) == 2
+    cleared = consumables._death(_pillar_state(["2C"], ["2C", "KH"]), (0, 1))
+    assert cleared.ante_played == ()  # a marked card converted into an unmarked one loses it
