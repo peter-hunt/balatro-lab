@@ -297,7 +297,7 @@ Economy and legendary:
 
 ### Not done in this step
 
-- Pipeline and category classes are not implemented. The next step waits on the open questions above, especially 1, 4, and 5.
+- Superseded: the joker classes are implemented by family in `src/balatro/joker_classes/`, and the questions above are answered in sections 13 and 17.
 - The unlock column is kept as text. It doesn't affect a simulation run unless we model the unlock system.
 
 ## 10. Decisions from clarifications
@@ -359,7 +359,7 @@ Stage 4 comes before stage 5, so Steel's X1.5 applies before a Joker's +Mult. Th
 ### Enhancements, seals, editions, stickers
 
 - Data: `enhancements.yaml`, `seals.yaml`, `editions.yaml`, `stickers.yaml`. Every enhancement has a `trigger`. Scoring applies an enhancement only at its trigger, so Steel does nothing when played.
-- A card has at most one enhancement, at most one seal, and at most one edition. A joker always has an edition, with `base` as the default. A playing card also takes an edition, with `base` as the default: Foil, Holographic or Polychrome only. Playing cards cannot be Negative (section 13). Aura, which adds an edition to a playing card, is deferred with the consumables.
+- A card has at most one enhancement, at most one seal, and at most one edition. A joker always has an edition, with `base` as the default. A playing card also takes an edition, with `base` as the default: Foil, Holographic or Polychrome only. Playing cards cannot be Negative (section 13). Aura adds one of these editions to a playing card.
 - Editions carry shop and sell costs (`cost_joker`, `cost_consumable`, `cost_card`) and `slot_bonus` (Negative). Negative consumables can exceed the consumable limit (Perkeo).
 - Stickers: Eternal and Perishable conflict. Rental is compatible with both. The `excluded` lists are the jokers that cannot take a sticker naturally. Legendary jokers are excluded from Perishable.
 
@@ -403,7 +403,7 @@ Settled rulings: the owner's decisions and rules the wiki settled. Where an answ
 - Playing cards take editions. `base` is the default. A playing card has at most one edition.
 - Allowed on playing cards: Foil, Holographic, Polychrome. Not allowed: Negative.
 - A playing card's edition applies at its scoring step (section 12): Foil adds chips, Holographic adds mult, Polychrome multiplies mult.
-- Aura (adds an edition to a playing card) is deferred with the consumables.
+- Aura adds Foil, Holographic or Polychrome to a playing card (`consumables.py`).
 
 ### Stone cards
 
@@ -449,14 +449,13 @@ Settled rulings: the owner's decisions and rules the wiki settled. Where an answ
 - The High Priestess also respects the gate. It creates only planets that are unlocked.
 - The Fool recreates the last Tarot or Planet used. Any planet it recreates has already passed the gate, so no extra check.
 - Black Hole upgrades every hand's level, including these three hands. It does not unlock the planets.
-- Gated planets never appear in Arcana or Buffoon packs. Pack gating is handled later with the pack work.
+- Gated planets never appear in Arcana or Buffoon packs.
 - Played-hand tracking is `RunState.played_hands`, so the unlock is part of the saved state and replays of the same seed stay identical.
 
 ### Deferred
 
-- Black Hole and The Soul spawn chances in the spectral pool (reduced in the Arcana and Celestial packs) are set with the RNG work. The data is in `spectrals.yaml`.
-- Challenge decks (including Typecast) are a separate topic, to be recorded and detailed later.
-- Chances inside pack pools (which tarot, spectral or joker a pack shows), consumable chances (including The Soul and Black Hole), and stake sticker unlocks are deferred. Shop rarity weights, booster kinds and sizes, and voucher odds are in `shop.yaml` and `packs.yaml`. See [mechanism_questions.md](mechanism_questions.md).
+- Settled since: The Soul and Black Hole are a 0.3% roll per pack card, and other pack pool chances are uniform (Q26, Q28, Q30 in section 17). Shop rarity weights, booster kinds and sizes, and voucher odds are in `shop.yaml` and `packs.yaml`.
+- Challenge decks (including Typecast) are not planned (owner, 2026-12-06).
 
 ### Wiki answers (2026-12-03)
 
@@ -535,15 +534,15 @@ A feature is switched on by enumerating its actions in `legal_actions`. An actio
 - **Shop** (`shop.py`): `generate_shop` returns the state with `shop` set, on every entry to `SHOP`. Offers are fixed slots (random cards first, then packs, then the voucher); a bought slot becomes `None`, and `reroll` replaces only the random slots. Prices are computed from the list price and the current discount vouchers (`offer_price`). Every draw uses `RunState.rng`, so the shop continues the run's streams.
 - **Packs** (`packs.py`): `open_pack`, `pick_pack_item`, `skip_pack`. An open pack lives in `RunState.pack`, and the overlay rule above hides the rest of the shop.
 - **Vouchers** (`vouchers.py`): a permanent rule change (hands, discards, hand size, joker slots, consumable slots) is applied to `RunState.rules` at purchase. Ongoing effects are read from `RunState.vouchers` with `voucher_active`. Data is `data/vouchers.yaml`.
-- **Round-end economy**: stages in `_ROUND_END_STAGES`, in the order listed in section 13. Implemented: sticker round end (Rental, Perishable), blind reward, Investment, unused hands, Gold card payout, interest. End-of-round joker hooks are still to come.
-- **Consumables**: `consumables.use_from_slot` takes the item out of its slot and `consumables.use_item` runs it (planets, tarots, spectrals). Hand targets come from the item's `targets` and `up_to` fields. Effects that need jokers are not implemented and are never legal. See section 16.
+- **Round-end economy**: stages in `_ROUND_END_STAGES`, in the order listed in section 13. Implemented: sticker round end (Rental, Perishable), blind reward, Investment, unused hands, Gold card payout, interest, and end-of-round joker hooks (`on_round_end`).
+- **Consumables**: `consumables.use_from_slot` takes the item out of its slot and `consumables.use_item` runs it (planets, tarots, spectrals). Hand targets come from the item's `targets` and `up_to` fields. Effects that change jokers (Wheel of Fortune, Judgement, Wraith, The Soul, Ankh, Hex, Ectoplasm) are implemented and legal only when they have a target. See section 16.
 
 ### Known gaps in content
 
-- `blinds.yaml` has only small and big. Boss selection needs boss content (with its `effect` key). The loop test registers a placeholder boss on its own store copy.
+- `blinds.yaml` has Small, Big and all 28 bosses, each with its `effect` key (see [boss_blinds.md](boss_blinds.md)).
 - `rules.yaml` and `hands.yaml` are the only inputs to `new_run`, apart from deck and voucher data. Shop odds and prices come from `shop.yaml`, `packs.yaml`, `jokers.yaml` and `vouchers.yaml`.
-- Tag gaps: all 24 tags are applied (see [tags.md](tags.md)). Joker tags wait while no eligible joker is implemented. Tag unlock conditions are not checked.
-- Shop and pack gaps (updated after M5 and M7): editions in shop offers are rolled from the wiki odds in `modifiers.py`; Standard packs offer playing cards; Illusion and Magic Trick are implemented (Illusion seals are open, Q33); Liquidation's sell cut is implemented; Petroglyph is bought as a refused item because unlocks are not tracked. Vouchers with ongoing effects (Seed Money, Money Tree, Telescope, Observatory, Omen Globe, Hone, Glow Up, Hieroglyph) are applied (see `vouchers.py`).
+- Tag gaps: all 24 tags are applied (see [tags.md](tags.md)). Tag unlock conditions are not checked.
+- Shop and pack gaps (updated after M5 and M7): editions in shop offers are rolled from the wiki odds in `modifiers.py`; Standard packs offer playing cards; Illusion and Magic Trick are implemented (Illusion draws no seals, Q33); Liquidation's sell cut is implemented; Petroglyph and the other upgraded vouchers follow the tracked unlocks (Q34, Q65). Vouchers with ongoing effects (Seed Money, Money Tree, Telescope, Observatory, Omen Globe, Hone, Glow Up, Hieroglyph) are applied (see `vouchers.py`).
 
 ## 15. Blinds, antes, and stakes: data and hardcoded behavior
 
@@ -640,7 +639,7 @@ These are answered: the engine does what is written here. Where an entry says th
 - **R11. The Magician, The Empress and The Hierophant with one card. Owner ruling (2026-12-06): 1 or 2 selected cards,** as in the game. Their pages say "Enhances 2 selected cards" and are silent on fewer. Death still needs exactly 2 (it converts one into the other). Set with `up_to: true` in `tarots.yaml`.
 - **R10. Creating from a full slot.** The used consumable's own slot is freed first, so The Emperor and The High Priestess work from a full tray.
 - **Q20. Purple Seal, several cards in one discard. Owner ruling: each sealed card gives its own Tarot,** while a consumable slot is free. The Purple Seal page names no limit, and the owner decided that one Tarot per sealed card is the natural reading. Implemented in `consumables.purple_seal_tarots`, for player discards and The Hook's. If slots run out, the remaining sealed cards give nothing.
-- **Q28 and Q60 to Q65.** See the deferred list in [mechanism_questions.md](mechanism_questions.md).
+- **Q28 and Q60 to Q65.** Answered in section 17.
 
 #### Shop, packs and vouchers
 

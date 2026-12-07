@@ -10,6 +10,8 @@ Entry ids (`D`, `Q`, `R`, `T`, `M4-`) are historical question numbers, kept so c
 
 Fix these when convenient. "Page" is the wiki page to read first.
 
+None open. When one is found, add a row:
+
 | Id | Engine now | What the wiki says | Page |
 |---|---|---|---|
 

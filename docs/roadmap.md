@@ -102,7 +102,7 @@ Joker rulings are in design.md section 13; the engine's choices where the wiki i
 
 ### M5. Shop and pack completeness
 
-**Status (2026-12-06): done, with deferrals** (`tests/test_shop_packs_m5.py`). Shop editions are rolled from the wiki odds; Standard packs offer playing cards; Overstock Plus refills random slots; weights kept at 9.6 and 32 (Q31). Illusion seals are deferred (Q33). Odds inside pack pools stay uniform (Q30). Upgraded vouchers stay out of the shop (Q34). Edition odds are not yet in `shop.yaml`.
+**Status (2026-12-06): done, with deferrals** (`tests/test_shop_packs_m5.py`). Shop editions are rolled from the wiki odds; Standard packs offer playing cards; Overstock Plus refills random slots; weights kept at 9.6 and 32 (Q31). Illusion draws no seals (Q33, wiki: bugged in 1.0.1o). Odds inside pack pools stay uniform, with The Soul and Black Hole at 0.3% per card (Q30). Upgraded vouchers follow the tracked unlocks (Q34). Shop edition odds live in `modifiers.py`; `shop.yaml` holds only the pack-card chances.
 
 1. Editions in shop offers (the base chance per edition is missing from `shop.yaml`; needs data first).
 2. Playing-card packs (`kind: playing_card`), with Aura deferred to this step.
@@ -122,7 +122,7 @@ Tags depend on M4 (free jokers and editions need joker classes to exist) and M5 
 
 ### M7. Vouchers and decks
 
-**Status (2026-12-05): done with gaps** (`tests/test_vouchers_m7.py`, `tests/test_mech_vouchers_bosses.py`). Implemented: Seed Money, Money Tree, Telescope, Observatory, Omen Globe, Hone, Glow Up, Hieroglyph, Illusion, Magic Trick, Liquidation, Blank; the Ghost (with its starting Hex) and Anaglyph decks; stakes Black, Orange and Gold checked in the shop. Not done: stake and voucher unlock tracking (Q29, Q34, Q65), so Petroglyph and the other upgraded vouchers are refused at purchase; Hieroglyph stops at ante 1 (D7).
+**Status (2026-12-05): done with gaps** (`tests/test_vouchers_m7.py`, `tests/test_mech_vouchers_bosses.py`). Implemented: Seed Money, Money Tree, Telescope, Observatory, Omen Globe, Hone, Glow Up, Hieroglyph, Illusion, Magic Trick, Liquidation, Blank; the Ghost (with its starting Hex) and Anaglyph decks; stakes Black, Orange and Gold checked in the shop. Since done: voucher unlocks are tracked (`unlocks.py`, Q34, Q65); stakes stay ungated by ruling (Q29); Hieroglyph and Petroglyph reach ante 0 and -1 (Q36).
 
 1. Vouchers with ongoing effects: Seed Money and Money Tree (interest cap $10 and $20), Telescope and Observatory (planet picks), Omen Globe, Hone and Glow Up (edition odds), Hieroglyph and Petroglyph (ante and rounds), Illusion.
 2. Ghost deck: spectrals in the shop.
@@ -150,10 +150,9 @@ Start only once the one-ante engine is faithful (after M2). Earlier results are 
 
 ## 3. Suggested next sessions
 
-1. Blue Seal (D1): the one seal with no code. Small and testable.
-2. The divergence table in [mechanism_questions.md](mechanism_questions.md): D2 (Erosion's deck size), D3 (To Do List), D6 (Gift Card and consumables), D8 (Matador needs a scoring debuffed card), D10 (Diet Cola copies), then the rest.
-3. Pack pool odds for The Soul and Black Hole (D9), once the owner settles the other pool chances.
-4. Run save and resume.
+1. Run save and resume.
+2. Tests for content no test names yet (audit 2026-12-06): tarots Lovers, Chariot, Justice, Temperance, Tower, Sun, World; spectrals Grim, Incantation, Deja Vu, Trance, Medium; vouchers Wasteful, Recyclomancy, Antimatter, Paint Brush, Palette; Standard, Meteor and Buffoon tags; bosses Goad, Window, Head; six of the planets.
+3. A full-run test that reaches the ante 8 win and Endless Mode (the sim policies never get there).
 
 ## 4. Open decisions
 
@@ -161,8 +160,5 @@ Decided 2026-12-05: Purple seal gives one Tarot per sealed card discarded (was Q
 
 | Decision | Needed by |
 |---|---|
-| Chances inside pack pools and consumables, including The Soul and Black Hole (Q26, Q28, D9) | pack work |
 | Shop edition odds in `shop.yaml` (the code rolls from the wiki odds in `modifiers.py`) | data tidy |
-| Upgraded vouchers and stake sticker unlocks: fresh profile or tracked progress (Q29, Q34) | unlocks |
-| Hieroglyph to ante 0 (D7), which needs blind targets for ante 0 | vouchers |
 | Run save and resume | simulator |

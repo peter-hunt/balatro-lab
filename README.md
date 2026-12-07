@@ -61,7 +61,8 @@ With `make` (the Makefile uses the normal Python, `PY=python3` by default):
 ```bash
 make install        # install the package and the dev tools
 make run            # play: the REPL (no install needed; imports from src/)
-make run ARGS="sim --seeds 100"   # any balatro command, e.g. sim, replay, validate-content
+make run ARGS="replay script.txt"  # any balatro command: repl, replay, validate-content
+make sim ARGS="--seeds 100"        # the ML side's batch runs (balatro-ml sim)
 make start          # install, then run
 ```
 
@@ -170,7 +171,7 @@ balatro-ml sim --seeds 1000 --start-seed 0 --policy first
 balatro-ml sim --seeds 100 --policy random --json
 ```
 
-`first` takes the first legal non-reorder action; `random` picks uniformly, seeded per run. Add `--deck <id>` to play every run with one deck (for example `--deck plasma`). The run loop spans antes, but the simple policies lose early and boss effects and most jokers are missing, so these results are not yet meaningful for strategy.
+`first` takes the first legal non-reorder action; `random` picks uniformly, seeded per run; `greedy` plays the best-scoring hand it can find and buys what it can afford. Add `--deck <id>` to play every run with one deck (for example `--deck plasma`). All content is implemented, but these policies lose early (greedy rarely passes ante 6), so the results are a smoke test, not a strategy benchmark.
 
 ## Testing
 
@@ -199,7 +200,7 @@ The unbuilt features, with the order to build them, are in [docs/roadmap.md](doc
 
 1. **One blind:** hand evaluation, scoring, and a playable small blind. *Done.*
 2. **Content:** YAML loading, validation, and cross-references. *Done.*
-3. **CLI:** REPL on the vendored CLIEngine, `replay`, `validate-content`; the `sim` command now lives with the ML side as `balatro-ml sim`. *Done; the `sim` greedy policy is still to do.*
+3. **CLI:** REPL on the vendored CLIEngine, `replay`, `validate-content`; the `sim` command now lives with the ML side as `balatro-ml sim`. *Done.*
 4. **Economy:** shop actions, booster packs, blind select, multiple antes, and round payouts are in place (see docs/shop.md). Still to do: jokers, tags, and the rest in [docs/roadmap.md](docs/roadmap.md).
 5. **Jokers:** one family at a time through the hooks.
 6. **RL environment:** Gymnasium wrapper with action masks, then baselines.

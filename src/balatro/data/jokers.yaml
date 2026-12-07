@@ -1,4 +1,4 @@
-# All 150 base-game jokers, transcribed from the user's list.
+# All 150 base-game jokers, from the wiki (balatrowiki.org).
 # Fields:
 #   name         display name
 #   cost         shop price in dollars (null for Legendary, which are not shop items)
@@ -8,8 +8,8 @@
 #   trigger      independent | on_scored | on_held | on_discard | on_played | on_blind_select
 #                | on_other_jokers | mixed | none                                   (the list's "Act" column)
 #   text         effect text, as given in the list
-#   impl         id of the Python class in balatro/jokers.py, or null (not implemented yet)
-#   status       planned | implemented   (derived from impl; kept explicit for review)
+#   impl         the `id` of its JokerBase subclass in balatro/joker_classes/ (every joker has one)
+#   status       planned | implemented   (derived from impl; all are implemented)
 #   copyable     false = Blueprint and Brainstorm cannot copy it (29 jokers, same list for both)
 #
 # Edge cases and ambiguities are listed in docs/design.md section 9. Do not "fix" the text here.
