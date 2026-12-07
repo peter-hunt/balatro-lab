@@ -86,15 +86,23 @@ def _debuffed(state: RunState, card: Card, boss: str | None) -> bool:
 
 
 def deal(
-    state: RunState, cards: tuple[Card, ...], *, first_hand: bool, after_play: bool
+    state: RunState,
+    cards: tuple[Card, ...],
+    *,
+    first_hand: bool,
+    after_play: bool,
+    odds_doubled: bool = False,
 ) -> tuple[tuple[Card, ...], RunState]:
     """Set debuffed and face_down on cards as they are drawn into the hand.
 
     `first_hand` is the deal at the start of the blind (The House). `after_play` marks draws
-    that replace played cards (The Fish). The Wheel draws from the run's `boss_draw` stream.
+    that replace played cards (The Fish). The Wheel draws from the run's `boss_draw` stream (shared
+    with no other boss, despite the FISH_DRAW_STREAM name); `odds_doubled` (Oops! All 6s) makes its
+    1 in 7 a 2 in 7.
     """
     boss = boss_id(state)
     rng = state.rng
+    wheel_winners = 2 if odds_doubled else 1
     out: list[Card] = []
     for card in cards:
         face_down = False
@@ -106,7 +114,7 @@ def deal(
             face_down = True
         if boss == "the_wheel":
             roll, rng = rng.draw_index(stream_key(FISH_DRAW_STREAM, ante=state.ante), WHEEL_ODDS)
-            face_down = face_down or roll == 0
+            face_down = face_down or roll < wheel_winners
         out.append(replace(card, debuffed=_debuffed(state, card, boss), face_down=face_down))
     return tuple(out), replace(state, rng=rng)
 

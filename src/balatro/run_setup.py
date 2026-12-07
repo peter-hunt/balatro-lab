@@ -220,7 +220,13 @@ def start_round(state: RunState, store: ContentStore, kind: BlindKind) -> RunSta
     state = bosses.start_round(state, store)  # Needle, Water, Amber Acorn, Crimson Heart
     if state.round is None:
         raise RuntimeError("invariant: state.round is None")
-    dealt, state = bosses.deal(state, state.round.hand, first_hand=True, after_play=False)
+    dealt, state = bosses.deal(
+        state,
+        state.round.hand,
+        first_hand=True,
+        after_play=False,
+        odds_doubled=_passive_mods(state, store).odds_doubled,
+    )
     if state.round is None:
         raise RuntimeError("invariant: state.round is None")
     state = replace(state, round=replace(state.round, hand=dealt))

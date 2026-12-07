@@ -389,6 +389,7 @@ def _play(state: RunState, store: ContentStore, action: PlayCards) -> StepResult
         new_state = apply_fire(new_state, store, hook_result)
     new_state = _draw_into_hand(
         new_state,
+        store,
         hand_now,
         r.hand_size - len(hand_now),
         after_play=True,
@@ -464,6 +465,7 @@ def _fill_slots(
 
 def _draw_into_hand(
     state: RunState,
+    store: ContentStore,
     hand: tuple[Card, ...],
     count: int,
     *,
@@ -478,7 +480,13 @@ def _draw_into_hand(
         raise RuntimeError("invariant: state.round is None")
     count = bosses.draws_after_play(state, count)
     drawn, deck = state.round.deck.draw(max(0, count))
-    dealt, state = bosses.deal(state, drawn, first_hand=False, after_play=after_play)
+    dealt, state = bosses.deal(
+        state,
+        drawn,
+        first_hand=False,
+        after_play=after_play,
+        odds_doubled=_passive_mods(state, store).odds_doubled,
+    )
     if state.round is None:
         raise RuntimeError("invariant: state.round is None")
     new_hand = _fill_slots(slots[0], slots[1], dealt) if slots else hand + dealt
@@ -500,6 +508,7 @@ def _discard(state: RunState, store: ContentStore, action: Discard) -> StepResul
     )
     new_state = _draw_into_hand(
         replace(state, round=new_round),
+        store,
         remaining,
         len(discarded),
         after_play=False,

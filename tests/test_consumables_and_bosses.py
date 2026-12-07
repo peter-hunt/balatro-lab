@@ -10,6 +10,7 @@ from balatro.cards import Card
 from balatro.content.loader import load_content
 from balatro.engine import legal_actions, step
 from balatro.enums import HandType, Rank, Suit
+from balatro.jokers import make_joker
 from balatro.scoring import HandLevel
 from tests.helpers import card, started_run
 
@@ -324,3 +325,30 @@ def test_house_fish_and_mark_only_turn_cards_face_down():
     wall = boss_state("the_wall")
     dealt, _ = bosses.deal(wall, wall.round.hand, first_hand=True, after_play=True)
     assert not any(c.face_down or c.debuffed for c in dealt)
+
+
+def test_wheel_turns_one_in_seven_face_down_and_two_in_seven_with_oops():
+    """The Wheel: 1 in 7 per drawn card; Oops! All 6s makes it 2 in 7 (design.md Q14)."""
+    wheel = boss_state("the_wheel", texts=tuple(["2C"] * 700))
+    plain, _ = bosses.deal(wheel, wheel.round.hand, first_hand=False, after_play=False)
+    doubled, _ = bosses.deal(
+        wheel, wheel.round.hand, first_hand=False, after_play=False, odds_doubled=True
+    )
+    assert 60 <= sum(c.face_down for c in plain) <= 140  # 100 expected
+    assert 150 <= sum(c.face_down for c in doubled) <= 250  # 200 expected
+
+
+def test_engine_passes_oops_all_6s_to_the_wheel_draw():
+    seen = {False: 0, True: 0}
+    for oops in (False, True):
+        for seed in range(60):
+            state = boss_state("the_wheel")
+            state = replace(
+                state,
+                rng=started_run(seed, STORE).rng,
+                jokers=(make_joker("oops_all_6s"),) if oops else (),
+            )
+            out = step(state, STORE, PlayCards((0,))).state
+            if out.round is not None:
+                seen[oops] += sum(c.face_down for c in out.round.hand)
+    assert seen[True] > seen[False]

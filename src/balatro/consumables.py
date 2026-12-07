@@ -553,6 +553,7 @@ def _gold_seal(state: RunState, targets: tuple[int, ...]) -> RunState:
 # --- jokers ---------------------------------------------------------------------------------
 
 WHEEL_HIT_WEIGHTS = (3.0, 1.0)  # Wheel of Fortune: "1 in 4" (index 1 is the hit)
+WHEEL_HIT_WEIGHTS_DOUBLED = (2.0, 2.0)  # with Oops! All 6s: "2 in 4"
 WHEEL_EDITIONS = (("foil", 50.0), ("holographic", 35.0), ("polychrome", 15.0))  # wiki weights
 ECTOPLASM_FIRST_DROP = 1  # hand size lost by the first use; each later use loses one more
 JOKER_ROOM_EFFECTS = frozenset(
@@ -641,7 +642,12 @@ def _wheel_of_fortune(state: RunState, store: ContentStore) -> RunState:
     eligible = _base_joker_slots(state)
     if not eligible:
         return state
-    hit, rng = state.rng.draw_weighted(stream_key("wheel_hit", ante=state.ante), WHEEL_HIT_WEIGHTS)
+    from balatro import shop  # deferred: shop imports this module
+
+    # Oops! All 6s makes the 1 in 4 a 2 in 4 (design.md Q14: every listed probability).
+    doubled = shop.passive_mods(state, store).odds_doubled
+    weights = WHEEL_HIT_WEIGHTS_DOUBLED if doubled else WHEEL_HIT_WEIGHTS
+    hit, rng = state.rng.draw_weighted(stream_key("wheel_hit", ante=state.ante), weights)
     state = replace(state, rng=rng)
     if hit != 1:
         return state

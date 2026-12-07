@@ -85,6 +85,20 @@ def test_wheel_of_fortune_hits_one_time_in_four_and_only_adds_an_edition():
     assert 25 <= hits <= 75  # 1 in 4 of 200, with room for the seeded spread
 
 
+def test_wheel_of_fortune_with_oops_all_6s_hits_two_times_in_four():
+    """Oops! All 6s doubles every listed probability (design.md Q14), Wheel of Fortune included."""
+    hits = 0
+    for seed in range(200):
+        state = _with(
+            started_run(seed, STORE),
+            consumables=("the_wheel_of_fortune",),
+            jokers=(make_joker("oops_all_6s"), make_joker("joker")),
+        )
+        out = _use(state)
+        hits += any(j.edition != "base" for j in out.jokers)
+    assert 70 <= hits <= 130  # 2 in 4 of 200
+
+
 def test_wheel_of_fortune_needs_a_joker_without_an_edition():
     state = _with(
         started_run(3, STORE),
